@@ -140,6 +140,7 @@ describe('formatRelativeTime', () => {
   })
 
   it('should format future times', () => {
-    expect(formatRelativeTime(Date.now() + 5000)).toBe('in 5 seconds')
+    const now = Date.now()
+    expect(formatRelativeTime(now + 5000, now)).toBe('in 5 seconds')
   })
 })

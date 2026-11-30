@@ -77,6 +77,7 @@ export type {
 
 // Kernel
 import { getKernel as getGlobalKernel } from './kernel'
+import { JSONExporterPlugin } from './plugins/json-exporter'
 export {
   createKernel,
   getKernel,
@@ -185,11 +186,21 @@ export function getMetrics(): import('./types').MetricsStore | null {
   return kernel?.getMetrics() ?? null
 }
 
-// Convenience function to export metrics as JSON
+// Convenience function to export metrics as JSON.
+// Uses a registered `json-exporter` plugin, or a temporary one when none is registered.
 export function exportMetrics(): string {
   const kernel = getGlobalKernel()
-  const plugin = kernel?.getPlugin<import('./plugins').JSONExporterPlugin>('json-exporter')
-  return plugin?.api?.exportAll?.() ?? '{}'
+  const plugin = kernel.getPlugin<JSONExporterPlugin>('json-exporter')
+  if (plugin) {
+    return plugin.api.exportAll()
+  }
+  const exporter = new JSONExporterPlugin()
+  exporter.install(kernel)
+  try {
+    return exporter.api.exportAll()
+  } finally {
+    exporter.uninstall()
+  }
 }
 
 // Convenience function to clear all metrics

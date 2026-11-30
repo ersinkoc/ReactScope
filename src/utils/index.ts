@@ -33,4 +33,6 @@ export {
   collapseAll,
   filterTree,
   searchTree,
+  getRootNodes,
+  setSubtreeDepth,
 } from './tree'

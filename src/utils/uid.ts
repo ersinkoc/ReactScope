@@ -35,10 +35,7 @@ export function uid(): string {
  * Each call returns a new unique ID.
  */
 export function createIdGenerator(prefix = ''): () => string {
-  let localCounter = 0
-
   return (): string => {
-    localCounter++
     const base = uid()
     return prefix ? `${prefix}-${base}` : base
   }

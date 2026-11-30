@@ -136,13 +136,16 @@ export class NetworkCorrelatorPlugin implements Plugin {
       return
     }
 
+    // Resource Timing does not expose the HTTP method; the status is only
+    // available in newer browsers (`responseStatus`) and is 0 when unknown.
+    const status = (entry as PerformanceResourceTiming & { responseStatus?: number }).responseStatus
     const request: NetworkRequest = {
       id: uid(),
       url: entry.name,
-      method: 'GET', // PerformanceResourceTiming doesn't expose method
+      method: 'GET',
       startTime: entry.startTime,
       endTime: entry.responseEnd,
-      status: 200, // PerformanceResourceTiming doesn't expose status
+      status: typeof status === 'number' ? status : 0,
       size: entry.transferSize || 0,
     }
 
@@ -164,33 +167,60 @@ export class NetworkCorrelatorPlugin implements Plugin {
     if (this.renderEvents.length > this.maxHistorySize) {
       this.renderEvents = this.renderEvents.slice(-this.maxHistorySize)
     }
+
+    // The resource entry is often observed before the renders it causes.
+    const renderTime = this.toPerformanceTime(event.timestamp)
+    // Only recent requests can be in the window; bound the scan.
+    const from = Math.max(0, this.requests.length - 200)
+    for (let i = this.requests.length - 1; i >= from; i--) {
+      const request = this.requests[i]!
+      if (this.isInWindow(request, renderTime)) {
+        this.addCorrelation(request, [event])
+      }
+    }
+  }
+
+  /** Render events carry `Date.now()` timestamps; requests use `performance.now()` time. */
+  private toPerformanceTime(timestamp: number): number {
+    const origin = typeof performance !== 'undefined' ? performance.timeOrigin : 0
+    return timestamp - origin
+  }
+
+  private isInWindow(request: NetworkRequest, renderTime: number): boolean {
+    return renderTime >= request.endTime && renderTime <= request.endTime + this.correlationWindow
   }
 
   private findCorrelations(request: NetworkRequest): void {
-    // Find renders that happened within the correlation window after request completed
-    const requestEndTime = request.startTime + (request.endTime - request.startTime)
-    const windowStart = requestEndTime
-    const windowEnd = requestEndTime + this.correlationWindow
-
-    const correlatedRenders = this.renderEvents.filter((render) => {
-      const renderTime = render.timestamp - performance.timeOrigin
-      return renderTime >= windowStart && renderTime <= windowEnd
-    })
+    // Renders already recorded within the correlation window after completion
+    const correlatedRenders = this.renderEvents.filter((render) =>
+      this.isInWindow(request, this.toPerformanceTime(render.timestamp))
+    )
 
     if (correlatedRenders.length > 0) {
-      this.correlations.push({
-        request,
-        renders: correlatedRenders,
-        timeGap: correlatedRenders[0]
-          ? (correlatedRenders[0].timestamp - performance.timeOrigin) - requestEndTime
-          : 0,
-      })
+      this.addCorrelation(request, correlatedRenders)
+    }
+  }
+
+  private addCorrelation(request: NetworkRequest, renders: RenderEvent[]): void {
+    let correlation = this.correlations.find((c) => c.request.id === request.id)
+    if (!correlation) {
+      correlation = { request, renders: [], timeGap: 0 }
+      this.correlations.push(correlation)
 
       // Limit correlations
       if (this.correlations.length > this.maxHistorySize) {
         this.correlations = this.correlations.slice(-this.maxHistorySize)
       }
     }
+
+    for (const render of renders) {
+      if (!correlation.renders.includes(render)) {
+        correlation.renders.push(render)
+      }
+    }
+    correlation.renders.sort((a, b) => a.timestamp - b.timestamp)
+    const first = correlation.renders[0]
+    correlation.timeGap = first ? this.toPerformanceTime(first.timestamp) - request.endTime : 0
   }
 
   private getRequestsForComponent(componentId: string): NetworkRequest[] {

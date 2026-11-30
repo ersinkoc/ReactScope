@@ -1,5 +1,6 @@
 import type { Kernel, Plugin, PropsChangeEvent, PropsDiff, PropsSnapshot, PropChangeStats } from '../../types'
 import { deepEqual } from '../../utils/deep-equal'
+import { pruneComponentMap } from '../../kernel/retention'
 
 export interface PropsDifferAPI {
   [key: string]: unknown
@@ -105,6 +106,7 @@ export class PropsDifferPlugin implements Plugin {
         propChangeCounts: new Map(),
       }
       this.propsHistory.set(event.componentId, history)
+      pruneComponentMap(this.propsHistory, this.kernel)
     }
 
     // Record changes

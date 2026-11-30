@@ -1,9 +1,9 @@
-import React from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import { ReactScopeProvider } from '../../src/react/provider'
 import { useScopeContext } from '../../src/react/context'
 import { resetGlobalKernel } from '../../src/kernel/kernel'
+import type { Kernel } from '../../src/types'
 
 afterEach(() => {
   cleanup()
@@ -66,7 +66,7 @@ describe('ReactScopeProvider', () => {
       </ReactScopeProvider>
     )
 
-    expect(kernel?.isEnabled()).toBe(false)
+    expect((kernel as Kernel | null)?.isEnabled()).toBe(false)
   })
 
   it('should register custom plugins', () => {
@@ -91,6 +91,6 @@ describe('ReactScopeProvider', () => {
     )
 
     expect(plugin.install).toHaveBeenCalled()
-    expect(kernel?.getPlugin('test-plugin')).toBe(plugin)
+    expect((kernel as Kernel | null)?.getPlugin('test-plugin')).toBe(plugin)
   })
 })

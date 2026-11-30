@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from 'vitest'
 import { createConsoleReporterPlugin } from '../../../src/plugins/console-reporter/console-reporter'
 import type { Kernel, MetricsStore, ComponentMetrics } from '../../../src/types'
 
@@ -6,9 +6,9 @@ describe('ConsoleReporterPlugin', () => {
   let mockKernel: Kernel
   let mockMetricsStore: MetricsStore
   let metricsMap: Map<string, ComponentMetrics>
-  let consoleDebugSpy: ReturnType<typeof vi.spyOn>
-  let consoleInfoSpy: ReturnType<typeof vi.spyOn>
-  let consoleWarnSpy: ReturnType<typeof vi.spyOn>
+  let consoleDebugSpy: MockInstance<any[], void>
+  let consoleInfoSpy: MockInstance<any[], void>
+  let consoleWarnSpy: MockInstance<any[], void>
 
   beforeEach(() => {
     metricsMap = new Map()

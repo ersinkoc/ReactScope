@@ -332,3 +332,33 @@ export function searchTree(tree: ComponentTree, query: string): TreeNode[] {
 
   return filterTree(tree, (node) => node.name.toLowerCase().includes(lowerQuery))
 }
+
+/**
+ * Get every top-level node: nodes that are not a child of another node.
+ * A tree can have several of them (e.g. sibling `<Scope>`s directly under the provider).
+ */
+export function getRootNodes(tree: ComponentTree): TreeNode[] {
+  const childIds = new Set<string>()
+  for (const node of tree.nodeMap.values()) {
+    for (const child of node.children) {
+      childIds.add(child.id)
+    }
+  }
+  const roots: TreeNode[] = []
+  for (const node of tree.nodeMap.values()) {
+    if (!childIds.has(node.id)) {
+      roots.push(node)
+    }
+  }
+  return roots
+}
+
+/**
+ * Set the depth of a node and recompute the depth of all its descendants.
+ */
+export function setSubtreeDepth(node: TreeNode, depth: number): void {
+  node.depth = depth
+  for (const child of node.children) {
+    setSubtreeDepth(child, depth + 1)
+  }
+}

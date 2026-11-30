@@ -9,6 +9,11 @@ export function makeDraggable(
     onDrag?: (x: number, y: number) => void
     onDragEnd?: (x: number, y: number) => void
     bounds?: { minX: number; maxX: number; minY: number; maxY: number }
+    /**
+     * Decide whether a mousedown on `handle` starts a drag (e.g. only on a header
+     * inside it). When given, the cursor is left to CSS.
+     */
+    shouldStart?: (e: MouseEvent) => boolean
   } = {}
 ): () => void {
   let isDragging = false
@@ -19,6 +24,7 @@ export function makeDraggable(
 
   const handleMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return // Only left click
+    if (options.shouldStart && !options.shouldStart(e)) return
 
     isDragging = true
     startX = e.clientX
@@ -28,7 +34,7 @@ export function makeDraggable(
     offsetX = rect.left
     offsetY = rect.top
 
-    handle.style.cursor = 'grabbing'
+    if (!options.shouldStart) handle.style.cursor = 'grabbing'
 
     options.onDragStart?.(offsetX, offsetY)
 
@@ -62,13 +68,13 @@ export function makeDraggable(
     if (!isDragging) return
 
     isDragging = false
-    handle.style.cursor = 'move'
+    if (!options.shouldStart) handle.style.cursor = 'move'
 
     const rect = element.getBoundingClientRect()
     options.onDragEnd?.(rect.left, rect.top)
   }
 
-  handle.style.cursor = 'move'
+  if (!options.shouldStart) handle.style.cursor = 'move'
   handle.addEventListener('mousedown', handleMouseDown)
   document.addEventListener('mousemove', handleMouseMove)
   document.addEventListener('mouseup', handleMouseUp)

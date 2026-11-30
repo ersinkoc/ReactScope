@@ -19,6 +19,19 @@ const DEFAULT_OPTIONS: Required<KernelOptions> = {
 }
 
 /**
+ * Timeline entries keep the event payload, except for the render history of
+ * `metrics-update` events: it is already stored once per component, and copying
+ * it into every timeline entry made memory use and exports grow quadratically.
+ */
+function toTimelineData(event: KernelEvent): Record<string, unknown> {
+  if (event.type === 'metrics-update') {
+    const { renderHistory: _renderHistory, ...metrics } = event.metrics
+    return { ...event, metrics }
+  }
+  return event as unknown as Record<string, unknown>
+}
+
+/**
  * Kernel implementation.
  * Core of ReactScope that orchestrates plugins, events, and metrics.
  */
@@ -101,7 +114,7 @@ export class KernelImpl implements IKernel {
           id: uid(),
           type: eventType,
           timestamp: event.timestamp,
-          data: event as unknown as Record<string, unknown>,
+          data: toTimelineData(event),
         })
       })
     }
@@ -319,6 +332,14 @@ export function getKernel(): IKernel {
   if (!globalKernel) {
     globalKernel = createKernel()
   }
+  return globalKernel
+}
+
+/**
+ * The global kernel, without creating one.
+ * @internal
+ */
+export function getGlobalKernelIfSet(): IKernel | null {
   return globalKernel
 }
 

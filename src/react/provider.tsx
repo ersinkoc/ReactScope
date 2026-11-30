@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react'
-import type { ReactScopeProviderProps, Kernel } from '../types'
+import React, { useEffect, useRef, useState } from 'react'
+import type { ReactScopeProviderProps, Kernel, Plugin } from '../types'
 import { ScopeContext } from './context'
-import { createKernel, setGlobalKernel } from '../kernel'
+import { scheduleMicrotask } from './internal'
+import { createKernel, getGlobalKernelIfSet, setGlobalKernel } from '../kernel'
 import {
   createRenderTrackerPlugin,
   createPropsDifferPlugin,
@@ -9,9 +10,30 @@ import {
   createLifecycleTrackerPlugin,
 } from '../plugins'
 
+interface ProviderState {
+  kernel: Kernel
+  plugins: Plugin[]
+}
+
+function registerAll(kernel: Kernel, plugins: Plugin[]): void {
+  for (const plugin of plugins) {
+    if (kernel.getPlugin(plugin.name) !== plugin) {
+      kernel.register(plugin)
+    }
+  }
+}
+
 /**
  * ReactScopeProvider component.
- * Initializes the kernel and provides it to the component tree.
+ * Creates a kernel with the core plugins plus `plugins`, provides it to the tree
+ * and makes it the global kernel (`getKernel()`) while mounted.
+ *
+ * Plugins are installed before the children commit, so no event is missed, and
+ * uninstalled when the provider unmounts (removing the dashboard overlay, stopping
+ * timers and observers). The `plugins` list is read once, on mount.
+ *
+ * Rendering on the server has no side effects: the global kernel is only set in
+ * the browser, after mount.
  */
 export function ReactScopeProvider({
   children,
@@ -20,32 +42,57 @@ export function ReactScopeProvider({
   onReady,
   options = {},
 }: ReactScopeProviderProps): React.ReactElement {
-  const kernelRef = useRef<Kernel | null>(null)
-  const initializedRef = useRef(false)
+  // Kernel and core plugins: fresh objects, safe to create in a discarded render.
+  const [state] = useState<ProviderState>(() => {
+    const kernel = createKernel({ enabled, ...options })
+    const core: Plugin[] = [
+      createRenderTrackerPlugin(),
+      createPropsDifferPlugin(),
+      createWastedRenderDetectorPlugin(),
+      createLifecycleTrackerPlugin(),
+    ]
+    registerAll(kernel, core)
+    return { kernel, plugins: core }
+  })
+  const { kernel } = state
 
-  // Create kernel only once (survives StrictMode double-mount)
-  if (!kernelRef.current) {
-    const k = createKernel({
-      enabled,
-      ...options,
-    })
-
-    // Register core plugins
-    k.register(createRenderTrackerPlugin())
-    k.register(createPropsDifferPlugin())
-    k.register(createWastedRenderDetectorPlugin())
-    k.register(createLifecycleTrackerPlugin())
-
-    // Register user plugins
-    for (const plugin of plugins) {
-      k.register(plugin)
-    }
-
-    kernelRef.current = k
-    setGlobalKernel(k)
+  // User plugins are installed during the first render (so they see the children's
+  // first commit) and only once per kernel, even when StrictMode renders twice.
+  const userPluginsRef = useRef<Plugin[] | null>(null)
+  if (userPluginsRef.current === null) {
+    userPluginsRef.current = [...plugins]
+    registerAll(kernel, userPluginsRef.current)
   }
 
-  const kernel = kernelRef.current
+  const readyRef = useRef(false)
+  const teardownRef = useRef<(() => void) | null>(null)
+
+  // Uninstall plugins (dashboard overlay, timers, observers) when the provider
+  // unmounts. The teardown waits for the end of the commit: StrictMode's simulated
+  // unmount is followed by an immediate re-mount, which cancels it.
+  useEffect(() => {
+    teardownRef.current = null
+    const all = [...state.plugins, ...(userPluginsRef.current ?? [])]
+    registerAll(kernel, all)
+    setGlobalKernel(kernel)
+
+    return () => {
+      const teardown = () => {
+        if (teardownRef.current !== teardown) return
+        teardownRef.current = null
+        for (const plugin of [...all].reverse()) {
+          if (kernel.getPlugin(plugin.name) === plugin) {
+            kernel.unregister(plugin.name)
+          }
+        }
+        if (getGlobalKernelIfSet() === kernel) {
+          setGlobalKernel(null)
+        }
+      }
+      teardownRef.current = teardown
+      scheduleMicrotask(teardown)
+    }
+  }, [kernel, state])
 
   // Handle enabled changes
   useEffect(() => {
@@ -57,27 +104,24 @@ export function ReactScopeProvider({
   }, [enabled, kernel])
 
   // Handle options changes
+  const { sampleRate, maxHistorySize, trackAllComponents } = options
   useEffect(() => {
-    kernel.configure(options)
-  }, [kernel, options])
+    const next: Parameters<Kernel['configure']>[0] = {}
+    if (sampleRate !== undefined) next.sampleRate = sampleRate
+    if (maxHistorySize !== undefined) next.maxHistorySize = maxHistorySize
+    if (trackAllComponents !== undefined) next.trackAllComponents = trackAllComponents
+    kernel.configure(next)
+  }, [kernel, sampleRate, maxHistorySize, trackAllComponents])
 
   // Call onReady callback (only once)
   useEffect(() => {
-    if (onReady && !initializedRef.current) {
-      initializedRef.current = true
+    if (!readyRef.current && onReady) {
+      readyRef.current = true
       onReady(kernel)
     }
   }, [kernel, onReady])
 
-  // Note: We intentionally don't destroy the kernel on unmount
-  // to handle React StrictMode's double-mount behavior.
-  // The kernel will be garbage collected when the app unmounts.
-
-  return (
-    <ScopeContext.Provider value={kernel}>
-      {children}
-    </ScopeContext.Provider>
-  )
+  return React.createElement(ScopeContext.Provider, { value: kernel }, children)
 }
 
 ReactScopeProvider.displayName = 'ReactScopeProvider'

@@ -12,6 +12,11 @@ import { makeDraggable, getInitialPosition } from './utils/draggable'
 import { makeResizable } from './utils/resizable'
 import { formatDuration } from '../../utils/format'
 import { throttle } from '../../utils/throttle'
+import { getRootNodes } from '../../utils/tree'
+
+function hasDOM(): boolean {
+  return typeof window !== 'undefined' && typeof document !== 'undefined'
+}
 
 export interface DashboardUIAPI {
   [key: string]: unknown
@@ -54,7 +59,10 @@ export class DashboardUIPlugin implements Plugin {
   private host: HTMLDivElement | null = null
   private root: HTMLDivElement | null = null
   private dashboard: HTMLDivElement | null = null
+  /** Listeners that live as long as the plugin is installed. */
   private cleanups: Array<() => void> = []
+  /** Listeners that live as long as the panel is shown. */
+  private viewCleanups: Array<() => void> = []
   private updateThrottled: ReturnType<typeof throttle> | null = null
 
   constructor(options: DashboardOptions = {}) {
@@ -90,8 +98,12 @@ export class DashboardUIPlugin implements Plugin {
   }
 
   install(kernel: Kernel): void {
+    // Installing again (e.g. into another kernel) must not leave old listeners behind.
+    this.cleanup()
     this.kernel = kernel
-    this.setupKeyboardShortcut()
+    if (hasDOM()) {
+      this.setupKeyboardShortcut()
+    }
     this.setupEventListeners()
     this.updateThrottled = throttle(() => this.render(), 100)
   }
@@ -107,6 +119,15 @@ export class DashboardUIPlugin implements Plugin {
       cleanup()
     }
     this.cleanups = []
+    this.updateThrottled?.cancel()
+    this.updateThrottled = null
+  }
+
+  private cleanupView(): void {
+    for (const cleanup of this.viewCleanups) {
+      cleanup()
+    }
+    this.viewCleanups = []
 
     if (this.host) {
       removeShadowContainer(this.host)
@@ -154,7 +175,7 @@ export class DashboardUIPlugin implements Plugin {
   }
 
   private show(): void {
-    if (this.state.isVisible) return
+    if (this.state.isVisible || !hasDOM()) return
 
     this.state.isVisible = true
     this.createDashboard()
@@ -165,13 +186,7 @@ export class DashboardUIPlugin implements Plugin {
     if (!this.state.isVisible) return
 
     this.state.isVisible = false
-
-    if (this.host) {
-      removeShadowContainer(this.host)
-      this.host = null
-      this.root = null
-      this.dashboard = null
-    }
+    this.cleanupView()
   }
 
   private toggle(): void {
@@ -196,6 +211,7 @@ export class DashboardUIPlugin implements Plugin {
 
   private setTheme(theme: DashboardTheme): void {
     this.state.theme = theme
+    this.host?.setAttribute('data-theme', theme)
   }
 
   private expand(): void {
@@ -228,6 +244,7 @@ export class DashboardUIPlugin implements Plugin {
     const { host, root } = createShadowContainer()
     this.host = host
     this.root = root
+    host.setAttribute('data-theme', this.state.theme)
 
     const pos = getInitialPosition(this.state.position, this.state.width, this.state.height)
     this.state.x = pos.x
@@ -245,6 +262,21 @@ export class DashboardUIPlugin implements Plugin {
 
     root.appendChild(this.dashboard)
 
+    if (this.options.draggable) {
+      // Attached once to the panel; only mousedowns on the header (not its buttons) drag.
+      const cleanupDrag = makeDraggable(this.dashboard, this.dashboard, {
+        shouldStart: (e) => {
+          const target = e.target as Element | null
+          return Boolean(target?.closest?.('.dashboard-header') && !target.closest('button'))
+        },
+        onDragEnd: (x, y) => {
+          this.state.x = x
+          this.state.y = y
+        },
+      })
+      this.viewCleanups.push(cleanupDrag)
+    }
+
     if (this.options.resizable) {
       const cleanupResize = makeResizable(this.dashboard, {
         minWidth: 300,
@@ -254,34 +286,46 @@ export class DashboardUIPlugin implements Plugin {
           this.state.height = height
         },
       })
-      this.cleanups.push(cleanupResize)
+      this.viewCleanups.push(cleanupResize)
     }
   }
 
   private render(): void {
-    if (!this.dashboard || !this.kernel) return
+    const dashboard = this.dashboard
+    if (!dashboard || !this.kernel) return
 
-    // Clear existing content
-    while (this.dashboard.firstChild) {
-      this.dashboard.removeChild(this.dashboard.firstChild)
+    // Re-rendering replaces the search box; keep the caret where the user is typing.
+    const shadow = this.root?.getRootNode() as ShadowRoot | Document | undefined
+    const active = shadow?.activeElement as HTMLInputElement | null | undefined
+    const searchFocus =
+      active?.classList?.contains('search-input')
+        ? { start: active.selectionStart, end: active.selectionEnd }
+        : null
+
+    // Clear existing content, keeping the resize handles
+    for (const child of Array.from(dashboard.children)) {
+      if (!child.classList.contains('resize-handle')) {
+        child.remove()
+      }
     }
 
-    const header = this.renderHeader()
-    this.dashboard.appendChild(header)
-
-    if (this.options.draggable) {
-      const cleanupDrag = makeDraggable(this.dashboard, header, {
-        onDragEnd: (x, y) => {
-          this.state.x = x
-          this.state.y = y
-        },
-      })
-      this.cleanups.push(cleanupDrag)
-    }
+    const firstHandle = dashboard.querySelector('.resize-handle')
+    dashboard.insertBefore(this.renderHeader(), firstHandle)
 
     if (!this.state.isCollapsed) {
-      const content = this.renderContent()
-      this.dashboard.appendChild(content)
+      dashboard.insertBefore(this.renderContent(), firstHandle)
+    }
+
+    if (searchFocus) {
+      const input = this.root?.querySelector('.search-input') as HTMLInputElement | null
+      if (input) {
+        input.focus()
+        try {
+          input.setSelectionRange(searchFocus.start, searchFocus.end)
+        } catch {
+          // Selection is not supported by every input type; focus is what matters.
+        }
+      }
     }
   }
 
@@ -391,9 +435,12 @@ export class DashboardUIPlugin implements Plugin {
 
     const treeView = createElement('div', 'tree-view')
     const tree = this.kernel?.getMetrics().getTree()
+    const roots = tree ? getRootNodes(tree) : []
 
-    if (tree?.root) {
-      this.renderTreeNode(treeView, tree.root)
+    if (roots.length > 0) {
+      for (const root of roots) {
+        this.renderTreeNode(treeView, root)
+      }
     } else {
       const empty = this.createEmptyState('\uD83D\uDCCA', 'No components tracked yet')
       treeView.appendChild(empty)

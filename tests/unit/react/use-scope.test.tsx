@@ -1,7 +1,8 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
 import { ReactScopeProvider, useScope } from '../../../src/react'
+import type { Kernel, PropsChangeEvent } from '../../../src/types'
 
 describe('useScope', () => {
   it('should return scope handle with correct properties', () => {
@@ -27,11 +28,14 @@ describe('useScope', () => {
 
     const { result, rerender } = renderHook(() => useScope('TestComponent'), { wrapper })
 
-    const initialCount = result.current.renderCount
+    // the handle reads committed renders live: 1 after mount
+    expect(result.current.renderCount).toBe(1)
 
     rerender()
+    rerender()
 
-    expect(result.current.renderCount).toBeGreaterThanOrEqual(initialCount)
+    // read during the 3rd render: 2 renders committed before it
+    expect(result.current.renderCount).toBe(3)
   })
 
   it('should have unique componentId for different component names', () => {
@@ -45,18 +49,24 @@ describe('useScope', () => {
     expect(result1.current.componentId).not.toBe(result2.current.componentId)
   })
 
-  it('should respect trackProps option', () => {
+  it('should report changed props with trackProps + props', () => {
+    let kernel: Kernel | null = null
     const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ReactScopeProvider>{children}</ReactScopeProvider>
+      <ReactScopeProvider onReady={(k) => (kernel = k)}>{children}</ReactScopeProvider>
     )
+    const events: PropsChangeEvent[] = []
 
-    const { result } = renderHook(
-      () => useScope('TestComponent', { trackProps: true }),
-      { wrapper }
+    const { rerender } = renderHook(
+      (props: { a: number; b: string }) => useScope('TestComponent', { trackProps: true, props }),
+      { wrapper, initialProps: { a: 1, b: 'x' } }
     )
+    kernel!.on('props-change', (e) => events.push(e))
 
-    expect(result.current).toBeDefined()
-    expect(result.current.isTracking).toBe(true)
+    rerender({ a: 2, b: 'x' })
+    rerender({ a: 2, b: 'x' })
+
+    expect(events).toHaveLength(1)
+    expect(events[0]!.changes.map((c) => c.key)).toEqual(['a'])
   })
 
   it('should have onRender callback in options', () => {
@@ -65,15 +75,18 @@ describe('useScope', () => {
       <ReactScopeProvider>{children}</ReactScopeProvider>
     )
 
-    // The onRender callback is passed to options and will be called asynchronously
-    // via requestIdleCallback, so we just verify the hook works with the callback
-    const { result } = renderHook(
+    const { result, rerender } = renderHook(
       () => useScope('TestComponent', { onRender }),
       { wrapper }
     )
+    rerender()
 
-    expect(result.current).toBeDefined()
-    expect(result.current.isTracking).toBe(true)
+    expect(onRender).toHaveBeenCalledTimes(2)
+    expect(onRender.mock.calls[1]![0]).toMatchObject({
+      componentId: result.current.componentId,
+      componentName: 'TestComponent',
+      renderCount: 2,
+    })
   })
 
   it('should return null kernel when used outside provider', () => {

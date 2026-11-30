@@ -5,6 +5,7 @@ export {
   KernelImpl,
   createKernel,
   getKernel,
+  getGlobalKernelIfSet,
   setGlobalKernel,
   resetGlobalKernel,
 } from './kernel'

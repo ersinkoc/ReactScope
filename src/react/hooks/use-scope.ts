@@ -1,109 +1,112 @@
-import { useRef, useEffect, useCallback, useState } from 'react'
-import type { UseScopeOptions, ScopeHandle, PropsDiff, RenderEvent, MountEvent, UnmountEvent, ComponentMetrics } from '../../types'
+import { useRef, useCallback, useContext } from 'react'
+import type { UseScopeOptions, ScopeHandle, PropsDiff, RenderEvent, ComponentMetrics } from '../../types'
 import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
-import { createDefaultMetrics } from '../../kernel/metrics-store'
+import { ParentScopeContext, useIsomorphicLayoutEffect, useMountTracking, now } from '../internal'
+import { diffProps } from '../props'
 
 /**
  * Hook for profiling a component.
- * Returns a handle with render metrics and tracking functions.
+ *
+ * Every committed render is reported once (StrictMode double rendering and
+ * discarded concurrent renders are not counted). The duration is the time from
+ * the hook call to the commit of the component's subtree.
+ *
+ * The returned handle reads metrics live from the kernel and never re-renders the
+ * component by itself: values read during render include all previously
+ * committed renders.
  */
 export function useScope(name: string, options: UseScopeOptions = {}): ScopeHandle {
   const kernel = useScopeContextSafe()
+  const parentId = useContext(ParentScopeContext)
   const componentIdRef = useRef<string | null>(null)
   const renderCountRef = useRef(0)
-  const mountTimeRef = useRef<number | null>(null)
-  const isMetricsUpdateRef = useRef(false)
-  const lastTrackedRenderRef = useRef(0)
+  const committedRenderRef = useRef<object | null>(null)
+  const prevPropsRef = useRef<Record<string, unknown> | null>(null)
+  const optionsRef = useRef(options)
 
-  // Generate component ID on first render
-  if (!componentIdRef.current) {
+  if (componentIdRef.current === null) {
     componentIdRef.current = uid()
   }
-
   const componentId = componentIdRef.current
 
-  // State to trigger re-renders when metrics update
-  const [metrics, setMetrics] = useState<ComponentMetrics | null>(null)
+  // Identifies this render; a commit re-running effects for the same render
+  // (StrictMode) is ignored.
+  const renderToken = {}
+  const renderStart = now()
 
-  // Initialize metrics on mount and subscribe to updates
-  useEffect(() => {
-    if (!kernel) return
+  useMountTracking(kernel, componentId, name, parentId)
 
-    const now = Date.now()
-    mountTimeRef.current = now
+  const readMetrics = (): ComponentMetrics | undefined => kernel?.getMetrics().get(componentId)
 
-    // Create default metrics if not exists
-    if (!kernel.getMetrics().get(componentId)) {
-      const defaultMetrics = createDefaultMetrics(componentId, name)
-      kernel.getMetrics().set(componentId, defaultMetrics)
-    }
+  useIsomorphicLayoutEffect(() => {
+    optionsRef.current = options
+    if (!kernel || committedRenderRef.current === renderToken) return
+    committedRenderRef.current = renderToken
 
-    // Set initial metrics (mark as metrics update to skip tracking)
-    isMetricsUpdateRef.current = true
-    setMetrics(kernel.getMetrics().get(componentId) ?? null)
+    const phase = renderCountRef.current === 0 ? 'mount' : 'update'
+    renderCountRef.current++
 
-    // Subscribe to metrics updates for this component
-    const unsubscribe = kernel.on('metrics-update', (event) => {
-      if (event.componentId === componentId) {
-        // Mark that next render is due to metrics update
-        isMetricsUpdateRef.current = true
-        setMetrics(event.metrics)
-      }
-    })
-
-    // Emit mount event
-    const mountEvent: MountEvent = {
-      type: 'mount',
-      timestamp: now,
+    const renderEvent: RenderEvent = {
+      type: 'render',
+      timestamp: Date.now(),
       componentId,
       componentName: name,
-      parentId: null,
+      duration: now() - renderStart,
+      phase,
     }
-    kernel.emit(mountEvent)
+    kernel.emit(renderEvent)
 
-    return () => {
-      unsubscribe()
-      // Emit unmount event
-      const unmountEvent: UnmountEvent = {
-        type: 'unmount',
-        timestamp: Date.now(),
-        componentId,
-        componentName: name,
+    if (options.trackProps && options.props) {
+      const prevProps = prevPropsRef.current
+      prevPropsRef.current = { ...options.props }
+      if (prevProps) {
+        const changes = diffProps(prevProps, options.props)
+        if (changes.length > 0) {
+          kernel.emit({
+            type: 'props-change',
+            timestamp: Date.now(),
+            componentId,
+            componentName: name,
+            changes,
+          })
+        }
       }
-      kernel.emit(unmountEvent)
     }
-  }, [kernel, componentId, name])
 
-  // Track render
+    if (options.onRender) {
+      const metrics = kernel.getMetrics().get(componentId)
+      if (metrics) {
+        options.onRender(metrics)
+      }
+    }
+  })
+
+  // Manual tracking (e.g. for work measured outside of React's render).
   const trackRender = useCallback(
     (duration: number, phase: 'mount' | 'update') => {
       if (!kernel) return
 
-      renderCountRef.current++
-
-      const renderEvent: RenderEvent = {
+      kernel.emit({
         type: 'render',
         timestamp: Date.now(),
         componentId,
         componentName: name,
         duration,
         phase,
-      }
+      })
 
-      kernel.emit(renderEvent)
-
-      if (options.onRender) {
+      const onRender = optionsRef.current.onRender
+      if (onRender) {
         const currentMetrics = kernel.getMetrics().get(componentId)
         if (currentMetrics) {
-          options.onRender(currentMetrics)
+          onRender(currentMetrics)
         }
       }
     },
-    [kernel, componentId, name, options]
+    [kernel, componentId, name]
   )
 
-  // Track props change
   const trackPropsChange = useCallback(
     (changes: PropsDiff[]) => {
       if (!kernel || changes.length === 0) return
@@ -119,54 +122,21 @@ export function useScope(name: string, options: UseScopeOptions = {}): ScopeHand
     [kernel, componentId, name]
   )
 
-  // Track render on each render (but skip metrics-triggered re-renders)
-  useEffect(() => {
-    // Skip tracking if this render was triggered by a metrics update
-    if (isMetricsUpdateRef.current) {
-      isMetricsUpdateRef.current = false
-      return
-    }
-
-    const currentRender = ++lastTrackedRenderRef.current
-    const startTime = performance.now()
-    const phase = renderCountRef.current === 0 ? 'mount' : 'update'
-
-    // Use requestIdleCallback to measure after paint
-    if (typeof requestIdleCallback !== 'undefined') {
-      requestIdleCallback(() => {
-        // Only track if this is still the latest render
-        if (currentRender === lastTrackedRenderRef.current) {
-          const duration = performance.now() - startTime
-          trackRender(duration, phase)
-        }
-      })
-    } else {
-      // Fallback for browsers without requestIdleCallback
-      setTimeout(() => {
-        if (currentRender === lastTrackedRenderRef.current) {
-          const duration = performance.now() - startTime
-          trackRender(duration, phase)
-        }
-      }, 0)
-    }
-  })
-
-  // Create the handle with current metrics
-  const handle: ScopeHandle = {
+  return {
     get componentId() {
       return componentId
     },
     get renderCount() {
-      return metrics?.renderCount ?? 0
+      return readMetrics()?.renderCount ?? 0
     },
     get lastRenderTime() {
-      return metrics?.lastRenderTime ?? 0
+      return readMetrics()?.lastRenderTime ?? 0
     },
     get averageRenderTime() {
-      return metrics?.averageRenderTime ?? 0
+      return readMetrics()?.averageRenderTime ?? 0
     },
     get wastedRenders() {
-      return metrics?.wastedRenderCount ?? 0
+      return readMetrics()?.wastedRenderCount ?? 0
     },
     get isTracking() {
       return kernel !== null && kernel.isEnabled()
@@ -174,6 +144,4 @@ export function useScope(name: string, options: UseScopeOptions = {}): ScopeHand
     trackRender,
     trackPropsChange,
   }
-
-  return handle
 }

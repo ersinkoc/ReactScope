@@ -1,7 +1,9 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
-import { ReactScopeProvider, useScope, useScopeMetrics } from '../../../src/react'
+import { renderHook, render, waitFor, act } from '@testing-library/react'
+import { ReactScopeProvider, useScope, useScopeMetrics, useScopeSummary } from '../../../src/react'
+import { SUBSCRIPTION_INTERVAL_MS } from '../../../src/react/internal'
+import type { ComponentMetrics, Kernel } from '../../../src/types'
 
 describe('useScopeMetrics', () => {
   it('should return undefined for non-existent component', () => {
@@ -14,21 +16,83 @@ describe('useScopeMetrics', () => {
     expect(result.current).toBeUndefined()
   })
 
-  it('should return metrics for tracked component when available', () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <ReactScopeProvider>{children}</ReactScopeProvider>
+  it('should return metrics for a tracked component in the same provider', async () => {
+    let id = ''
+    let seen: ComponentMetrics | undefined
+    function Tracked() {
+      id = useScope('TrackedComponent').componentId
+      return null
+    }
+    function Reader() {
+      seen = useScopeMetrics(id)
+      return null
+    }
+
+    render(
+      <ReactScopeProvider>
+        <Tracked />
+        <Reader />
+      </ReactScopeProvider>
     )
 
-    // Track a component - note that metrics are updated asynchronously
-    const { result: scopeResult } = renderHook(() => useScope('TrackedComponent'), { wrapper })
-    const componentId = scopeResult.current.componentId
+    await waitFor(() => expect(seen?.componentName).toBe('TrackedComponent'))
+    expect(seen?.renderCount).toBe(1)
+    expect(seen?.isCurrentlyMounted).toBe(true)
+  })
 
-    // Get its metrics - may be undefined initially due to async tracking
-    const { result: metricsResult } = renderHook(() => useScopeMetrics(componentId), { wrapper })
+  it('should throttle updates and stop after unmount', async () => {
+    vi.useFakeTimers()
+    try {
+      let kernel: Kernel | null = null
+      let renders = 0
+      function Reader() {
+        renders++
+        useScopeMetrics('x')
+        return null
+      }
+      const { unmount } = render(
+        <ReactScopeProvider onReady={(k) => (kernel = k)}>
+          <Reader />
+        </ReactScopeProvider>
+      )
+      const start = renders
+      act(() => {
+        for (let i = 0; i < 50; i++) kernel!.updateMetrics('x', { componentName: 'X', renderCount: i })
+      })
+      act(() => {
+        vi.advanceTimersByTime(SUBSCRIPTION_INTERVAL_MS)
+      })
+      expect(renders - start).toBe(1)
 
-    // Metrics may or may not be defined immediately due to async tracking
-    // Just verify the hook returns the correct type
-    expect(metricsResult.current === undefined || typeof metricsResult.current === 'object').toBe(true)
+      unmount()
+      const errors = vi.spyOn(console, 'error')
+      kernel!.updateMetrics('x', { renderCount: 99 })
+      vi.advanceTimersByTime(SUBSCRIPTION_INTERVAL_MS * 2)
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('useScopeSummary aggregates all components', async () => {
+    let summary: ReturnType<typeof useScopeSummary> | null = null
+    function A() {
+      useScope('A')
+      return null
+    }
+    function Summary() {
+      summary = useScopeSummary()
+      return null
+    }
+    render(
+      <ReactScopeProvider>
+        <A />
+        <A />
+        <Summary />
+      </ReactScopeProvider>
+    )
+    await waitFor(() => expect(summary?.totalComponents).toBe(2))
+    expect(summary!.totalRenders).toBe(2)
   })
 
   it('should return undefined when used outside provider', () => {

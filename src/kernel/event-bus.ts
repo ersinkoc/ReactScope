@@ -63,7 +63,7 @@ export class EventBusImpl implements IEventBus {
   /**
    * Unsubscribe from an event type.
    */
-  off(eventType: string, handler: Function): void {
+  off(eventType: string, handler: (...args: never[]) => unknown): void {
     const handlers = this.listeners.get(eventType)
     if (handlers) {
       handlers.delete(handler as EventHandler)

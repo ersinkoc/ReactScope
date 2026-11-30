@@ -1,67 +1,38 @@
-import { useState, useEffect, useCallback } from 'react'
 import type { ComponentMetrics } from '../../types'
 import { useScopeContextSafe } from '../context'
+import { useThrottledMetrics } from '../internal'
+
+const matchAll = () => true
 
 /**
  * Hook to read metrics for a specific component.
  * Read-only - no tracking is performed.
+ *
+ * Re-renders at most every 100 ms while the component's metrics change, so it is
+ * safe to use inside the scope it observes.
  */
 export function useScopeMetrics(componentId: string): ComponentMetrics | undefined {
   const kernel = useScopeContextSafe()
-  const [metrics, setMetrics] = useState<ComponentMetrics | undefined>(() => {
-    return kernel?.getMetrics().get(componentId)
-  })
-
-  const updateMetrics = useCallback(() => {
-    if (kernel) {
-      setMetrics(kernel.getMetrics().get(componentId))
-    }
-  }, [kernel, componentId])
-
-  useEffect(() => {
-    if (!kernel) return
-
-    // Initial update
-    updateMetrics()
-
-    // Subscribe to metrics updates
-    const unsubscribe = kernel.on('metrics-update', (event) => {
-      if (event.componentId === componentId) {
-        setMetrics(event.metrics)
-      }
-    })
-
-    return unsubscribe
-  }, [kernel, componentId, updateMetrics])
-
-  return metrics
+  return useThrottledMetrics(
+    kernel,
+    () => kernel?.getMetrics().get(componentId),
+    (id) => id === componentId,
+    [componentId]
+  )
 }
 
 /**
  * Hook to read all metrics.
- * Returns a Map of all component metrics.
+ * Returns a Map of all component metrics, refreshed at most every 100 ms.
  */
 export function useAllScopeMetrics(): Map<string, ComponentMetrics> {
   const kernel = useScopeContextSafe()
-  const [metrics, setMetrics] = useState<Map<string, ComponentMetrics>>(() => {
-    return kernel?.getMetrics().getAll() ?? new Map()
-  })
-
-  useEffect(() => {
-    if (!kernel) return
-
-    // Initial update
-    setMetrics(kernel.getMetrics().getAll())
-
-    // Subscribe to any metrics updates
-    const unsubscribe = kernel.on('metrics-update', () => {
-      setMetrics(new Map(kernel.getMetrics().getAll()))
-    })
-
-    return unsubscribe
-  }, [kernel])
-
-  return metrics
+  return useThrottledMetrics(
+    kernel,
+    () => kernel?.getMetrics().getAll() ?? new Map<string, ComponentMetrics>(),
+    matchAll,
+    []
+  )
 }
 
 /**

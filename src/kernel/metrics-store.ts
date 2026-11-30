@@ -1,11 +1,20 @@
 import type {
   ComponentMetrics,
   ComponentTree,
+  TreeNode,
   MetricsStore as IMetricsStore,
   MetricsStoreData,
   TimelineEvent,
 } from '../types'
-import { createTree, createNode, addChild, removeNode, findNode } from '../utils/tree'
+import {
+  createTree,
+  createNode,
+  addChild,
+  removeNode,
+  findNode,
+  getRootNodes,
+  setSubtreeDepth,
+} from '../utils/tree'
 
 /**
  * Default component metrics.
@@ -128,6 +137,10 @@ export class MetricsStoreImpl implements IMetricsStore {
 
   /**
    * Update the component tree with a new component.
+   *
+   * React commits children before their parents, so a child can be reported
+   * before its parent node exists. Such children are kept as top-level nodes
+   * and adopted as soon as the parent is added.
    */
   updateTree(componentId: string, componentName: string, parentId: string | null): void {
     let node = findNode(this.tree, componentId)
@@ -141,30 +154,53 @@ export class MetricsStoreImpl implements IMetricsStore {
       node.metrics = metrics
     }
 
-    if (parentId) {
+    if (parentId && parentId !== componentId) {
       const parentNode = findNode(this.tree, parentId)
       if (parentNode) {
-        addChild(parentNode, node)
-
-        // Update metrics parentId
-        const componentMetrics = this.components.get(componentId)
-        if (componentMetrics) {
-          componentMetrics.parentId = parentId
-
-          // Update parent's childIds
-          const parentMetrics = this.components.get(parentId)
-          if (parentMetrics && !parentMetrics.childIds.includes(componentId)) {
-            parentMetrics.childIds.push(componentId)
-          }
-        }
+        this.attach(parentNode, node)
       }
-    } else if (!this.tree.root) {
-      // Set as root if no parent and no root exists
-      this.tree.root = node
-      node.depth = 0
     }
 
+    // Adopt children that were reported before this node.
+    for (const childMetrics of this.components.values()) {
+      if (childMetrics.parentId !== componentId || childMetrics.componentId === componentId) continue
+      const childNode = findNode(this.tree, childMetrics.componentId)
+      if (childNode && !node.children.includes(childNode)) {
+        this.attach(node, childNode)
+      }
+    }
+
+    this.refreshRoot()
     this.lastUpdate = Date.now()
+  }
+
+  private attach(parentNode: TreeNode, node: TreeNode): void {
+    addChild(parentNode, node)
+    setSubtreeDepth(node, parentNode.depth + 1)
+
+    const componentMetrics = this.components.get(node.id)
+    if (componentMetrics) {
+      componentMetrics.parentId = parentNode.id
+    }
+    const parentMetrics = this.components.get(parentNode.id)
+    if (parentMetrics && !parentMetrics.childIds.includes(node.id)) {
+      parentMetrics.childIds.push(node.id)
+    }
+  }
+
+  /**
+   * Keep `tree.root` pointing at a top-level node that is still in the tree.
+   */
+  private refreshRoot(): void {
+    const root = this.tree.root
+    if (root && this.tree.nodeMap.get(root.id) === root && root.depth === 0) {
+      return
+    }
+    const first = getRootNodes(this.tree)[0] ?? null
+    if (first) {
+      setSubtreeDepth(first, 0)
+    }
+    this.tree.root = first
   }
 
   /**
@@ -181,6 +217,7 @@ export class MetricsStoreImpl implements IMetricsStore {
     }
 
     removeNode(this.tree, componentId)
+    this.refreshRoot()
     this.lastUpdate = Date.now()
   }
 

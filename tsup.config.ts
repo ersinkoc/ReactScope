@@ -22,7 +22,7 @@ export default defineConfig({
   treeshake: true,
   minify: false,
   external: ['react', 'react-dom'],
-  esbuildOptions(options) {
-    options.jsx = 'automatic'
-  },
+  // Sources use React.createElement instead of JSX: the automatic runtime's
+  // `react/jsx-runtime` import fails from native ESM with React 17 (no `exports`
+  // map), which the peer range supports.
 })

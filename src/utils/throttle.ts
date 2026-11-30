@@ -92,6 +92,8 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
     const isInvoking = shouldInvoke(time)
 
     lastArgs = args
+    // Preserve the caller's `this` for the deferred invocation.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     lastThis = this
     lastCallTime = time
 

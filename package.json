@@ -1,16 +1,16 @@
 {
   "name": "@oxog/reactscope",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency React performance profiler with micro-kernel plugin architecture",
   "author": "ersinkoc",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ersinkoc/reactscope.git"
+    "url": "git+https://github.com/ersinkoc/ReactScope.git"
   },
   "homepage": "https://reactscope.oxog.dev",
   "bugs": {
-    "url": "https://github.com/ersinkoc/reactscope/issues"
+    "url": "https://github.com/ersinkoc/ReactScope/issues"
   },
   "keywords": [
     "react",
@@ -135,7 +135,8 @@
         "types": "./dist/plugins/network-correlator/index.d.cts",
         "default": "./dist/plugins/network-correlator/index.cjs"
       }
-    }
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": false,
   "files": [
@@ -149,25 +150,35 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "tsc --noEmit",
-    "prepublishOnly": "npm run build && npm run test"
+    "test:package": "node scripts/check-package.mjs",
+    "lint": "eslint src tests --max-warnings=0",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package"
   },
   "peerDependencies": {
     "react": ">=17.0.0",
     "react-dom": ">=17.0.0"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@testing-library/jest-dom": "^6.4.2",
     "@testing-library/react": "^14.2.1",
+    "@types/node": "^20.19.43",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
     "@vitest/coverage-v8": "^1.2.2",
-    "happy-dom": "^13.3.8",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "happy-dom": "^21.0.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "tsup": "^8.0.2",
     "typescript": "^5.3.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^1.2.2"
-  },
-  "dependencies": {}
+  }
 }

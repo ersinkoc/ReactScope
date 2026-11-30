@@ -12,11 +12,12 @@ Track renders, detect wasted updates, monitor memory, and optimize your React ap
 
 - **Zero Dependencies** - No runtime dependencies, everything implemented from scratch
 - **Render Tracking** - Track every render with precise timing and phase detection
-- **Wasted Render Detection** - Automatically detect unnecessary re-renders
+- **Wasted Render Detection** - `withScope` components that re-render with identical props are flagged automatically
 - **Props Diffing** - Deep comparison of props between renders
 - **Memory Monitoring** - Track heap usage and detect potential memory leaks
 - **Network Correlation** - Correlate network requests with component renders
-- **Visual Dashboard** - Real-time monitoring with Shadow DOM isolation
+- **Visual Dashboard** - Real-time component tree with Shadow DOM isolation, dark/light/auto themes
+- **SSR & StrictMode safe** - Renders on the server without touching the DOM; StrictMode's double effects are not counted twice
 - **Plugin Architecture** - Extensible micro-kernel design
 - **TypeScript First** - Full type safety with strict mode
 - **Tree Shakeable** - Only include what you use
@@ -59,7 +60,7 @@ import { useScope } from '@oxog/reactscope'
 function MyComponent({ data }) {
   const scope = useScope('MyComponent')
 
-  // Access metrics
+  // Access metrics (read live; includes all previously committed renders)
   console.log('Renders:', scope.renderCount)
   console.log('Avg time:', scope.averageRenderTime)
 
@@ -84,7 +85,7 @@ function App() {
 ### 4. Enable the Dashboard
 
 ```tsx
-import { ReactScopeProvider, createDashboardUIPlugin } from '@oxog/reactscope'
+import { ReactScopeProvider, createDashboardUIPlugin, type DashboardUIPlugin } from '@oxog/reactscope'
 
 function App() {
   return (
@@ -92,7 +93,7 @@ function App() {
       plugins={[createDashboardUIPlugin()]}
       onReady={(kernel) => {
         // Open with Ctrl+Shift+R or programmatically
-        kernel.getPlugin('dashboard-ui')?.api.show()
+        kernel.getPlugin<DashboardUIPlugin>('dashboard-ui')?.api.show()
       }}
     >
       <YourApp />
@@ -111,14 +112,19 @@ function App() {
   plugins={[customPlugin]}          // Additional plugins
   onReady={(kernel) => {}}          // Callback when ready
   options={{
-    trackAllComponents: false,      // Auto-track all components
     sampleRate: 1,                  // 0-1, for performance
-    maxHistorySize: 1000,           // Limit stored events
+    maxHistorySize: 1000,           // Limit stored events and unmounted components kept
   }}
 >
   {children}
 </ReactScopeProvider>
 ```
+
+The provider registers the core plugins (`render-tracker`, `props-differ`,
+`wasted-render-detector`, `lifecycle-tracker`) plus `plugins`, which is read once on
+mount. Plugins are uninstalled when the provider unmounts (the dashboard overlay is
+removed, timers and observers stop). While mounted, its kernel is the global kernel
+returned by `getKernel()`.
 
 ### Hooks
 
@@ -130,12 +136,21 @@ scope.lastRenderTime    // number (ms)
 scope.averageRenderTime // number (ms)
 scope.wastedRenders     // number
 
-// Read-only metrics hook
-const metrics = useScopeMetrics('ComponentId')
+// Report changed props as well
+useScope('ComponentName', { trackProps: true, props })
+
+// Read-only metrics hooks (re-render at most every 100 ms)
+const metrics = useScopeMetrics(scope.componentId)
+const all = useAllScopeMetrics()
+const summary = useScopeSummary()
 
 // Access kernel directly
 const kernel = useScopeContext()
 ```
+
+`useScope` reports every committed render once; the duration is the time from the
+hook call to the commit of the component's subtree. The handle reads metrics live and
+never re-renders the component by itself.
 
 ### HOC
 
@@ -148,6 +163,11 @@ const ProfiledComponent = withScope(MyComponent, {
   onRender: (metrics) => console.log(metrics),
 })
 ```
+
+A `withScope` component that re-renders with props identical (`Object.is`) to the
+previous render is recorded as a wasted render: `React.memo` would have skipped it.
+`<Scope>` and `withScope` nest: components inside them appear as children in the
+dashboard tree and in `exportMetrics()`.
 
 ## Plugins
 
@@ -163,7 +183,7 @@ ReactScope comes with 10 built-in plugins:
 | `json-exporter` | Exports metrics as JSON |
 | `timeline-recorder` | Records events for playback |
 | `memory-tracker` | Monitors memory usage |
-| `network-correlator` | Correlates renders with network requests |
+| `network-correlator` | Correlates renders with network requests (Resource Timing: URL, timing, size; status where the browser exposes it, otherwise 0) |
 | `dashboard-ui` | Visual overlay panel |
 
 ### Creating Custom Plugins
@@ -203,6 +223,18 @@ const json = exportMetrics()
 clearMetrics()
 ```
 
+## SSR, StrictMode and production builds
+
+- Importing the package and rendering on the server (`renderToString`, streaming) does
+  not touch `window` or `document`, even with the dashboard plugin configured.
+- StrictMode's simulated unmount/remount in development is not reported as a real
+  unmount, and mounts are not counted twice.
+- React only calls `<Profiler>` callbacks in development and profiling builds, so in a
+  production build `<Scope>` reports mounts/unmounts but no renders. `useScope` and
+  `withScope` keep working. ReactScope does not strip itself from production builds:
+  render it conditionally (e.g. `enabled={process.env.NODE_ENV !== 'production'}`)
+  if you do not want it there.
+
 ## Browser Support
 
 - Chrome 80+
@@ -214,11 +246,11 @@ clearMetrics()
 
 ReactScope is designed to have minimal impact on your application:
 
-- Uses `requestIdleCallback` for non-critical updates
-- Batches metric updates
-- Throttles dashboard renders
+- Profiled components are never re-rendered to deliver their own metrics
+- Metrics hooks and the dashboard refresh at most every 100 ms
+- Every history buffer is bounded by `maxHistorySize`, including the number of
+  unmounted components kept
 - Supports sampling rate for high-frequency renders
-- Lazy initializes plugins
 
 ## License
 
@@ -227,4 +259,4 @@ MIT
 ## Links
 
 - [Documentation](https://reactscope.oxog.dev)
-- [GitHub Repository](https://github.com/ersinkoc/reactscope)
+- [GitHub Repository](https://github.com/ersinkoc/ReactScope)

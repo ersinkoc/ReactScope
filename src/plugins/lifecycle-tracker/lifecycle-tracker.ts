@@ -5,6 +5,7 @@ import type {
   UnmountEvent,
   LifecycleEvent,
 } from '../../types'
+import { retentionLimit } from '../../kernel/retention'
 
 export interface LifecycleTrackerAPI {
   [key: string]: unknown
@@ -35,6 +36,8 @@ export class LifecycleTrackerPlugin implements Plugin {
   private kernel: Kernel | null = null
   private lifecycleHistory = new Map<string, LifecycleHistory>()
   private maxHistorySize = 100
+  /** Unmounted component ids, oldest first; the oldest are evicted past the limit. */
+  private unmounted = new Set<string>()
 
   readonly api: LifecycleTrackerAPI = {
     getMountTime: (componentId: string) => {
@@ -136,10 +139,13 @@ export class LifecycleTrackerPlugin implements Plugin {
   uninstall(): void {
     this.kernel = null
     this.lifecycleHistory.clear()
+    this.unmounted.clear()
   }
 
   private trackMount(event: MountEvent): void {
     if (!this.kernel) return
+
+    this.unmounted.delete(event.componentId)
 
     const metrics = this.kernel.getMetrics().get(event.componentId)
 
@@ -192,6 +198,29 @@ export class LifecycleTrackerPlugin implements Plugin {
       componentId: event.componentId,
       componentName: event.componentName,
     })
+
+    this.evictUnmounted(event.componentId)
+  }
+
+  /**
+   * Keep metrics of at most `maxHistorySize` unmounted components, so apps that
+   * keep mounting new component instances (lists, routes) do not grow without bound.
+   */
+  private evictUnmounted(componentId: string): void {
+    if (!this.kernel) return
+    this.unmounted.delete(componentId)
+    this.unmounted.add(componentId)
+
+    const limit = retentionLimit(this.kernel)
+    const store = this.kernel.getMetrics()
+    for (const id of this.unmounted) {
+      if (this.unmounted.size <= limit) break
+      this.unmounted.delete(id)
+      if (store.get(id)?.isCurrentlyMounted === false) {
+        store.delete(id)
+        this.lifecycleHistory.delete(id)
+      }
+    }
   }
 
   private recordLifecycleEvent(componentId: string, event: LifecycleEvent): void {

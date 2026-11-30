@@ -7,7 +7,10 @@ import type {
   SerializableTreeNode,
   ComponentMetrics,
   TreeNode,
+  TimelineEvent,
 } from '../../types'
+import { safeStringify, toSerializable } from '../../utils/serialize'
+import { getRootNodes } from '../../utils/tree'
 
 export interface JSONExporterAPI {
   [key: string]: unknown
@@ -31,7 +34,7 @@ export class JSONExporterPlugin implements Plugin {
 
   readonly api: JSONExporterAPI = {
     exportAll: () => {
-      return JSON.stringify(this.getSerializableMetrics(), null, 2)
+      return safeStringify(this.getSerializableMetrics(), 2)
     },
 
     exportComponent: (componentId: string) => {
@@ -39,7 +42,7 @@ export class JSONExporterPlugin implements Plugin {
       if (!metrics) {
         return JSON.stringify({ error: 'Component not found' })
       }
-      return JSON.stringify(this.serializeMetrics(metrics), null, 2)
+      return safeStringify(this.serializeMetrics(metrics), 2)
     },
 
     exportSummary: () => {
@@ -72,7 +75,7 @@ export class JSONExporterPlugin implements Plugin {
     if (!this.kernel) {
       return {
         components: [],
-        tree: { root: null },
+        tree: { root: null, roots: [] },
         timeline: [],
         session: { start: 0, end: 0, duration: 0 },
       }
@@ -88,12 +91,14 @@ export class JSONExporterPlugin implements Plugin {
       metrics: this.serializeMetrics(metrics),
     }))
 
-    const serializableTree = this.serializeTree(tree.root)
+    const roots = getRootNodes(tree)
+      .map((node) => this.serializeTree(node))
+      .filter((node): node is SerializableTreeNode => node !== null)
 
     return {
       components,
-      tree: { root: serializableTree },
-      timeline: metricsStore.getTimeline(),
+      tree: { root: this.serializeTree(tree.root), roots },
+      timeline: toSerializable(metricsStore.getTimeline()) as TimelineEvent[],
       session: {
         start: metricsStore.getSessionStart(),
         end: Date.now(),

@@ -1,97 +1,61 @@
-import React, { Profiler, useRef, useCallback } from 'react'
-import type { ScopeProps, RenderEvent, MountEvent, UnmountEvent } from '../../types'
+import React, { Profiler, useRef, useCallback, useContext } from 'react'
+import type { ScopeProps, RenderEvent } from '../../types'
 import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
+import { ParentScopeContext, useMountTracking } from '../internal'
 
 /**
  * Scope component.
- * Wraps children and tracks their render performance.
+ * Wraps children in a React `<Profiler>` and reports their render timings.
+ *
+ * Note: React only calls `<Profiler>` callbacks in development and profiling
+ * builds, so in a production build `<Scope>` reports mounts/unmounts but no renders.
  */
-export function Scope({
-  children,
-  name,
-  onRender,
-  trackProps: _trackProps = true,
-}: ScopeProps): React.ReactElement {
+export function Scope({ children, name, onRender }: ScopeProps): React.ReactElement {
   const kernel = useScopeContextSafe()
+  const parentId = useContext(ParentScopeContext)
   const componentIdRef = useRef<string | null>(null)
-  const mountedRef = useRef(false)
+  const onRenderRef = useRef(onRender)
+  onRenderRef.current = onRender
 
-  // Generate component ID on first render
-  if (!componentIdRef.current) {
+  if (componentIdRef.current === null) {
     componentIdRef.current = uid()
   }
 
   const componentId = componentIdRef.current
   const componentName = name ?? 'Scope'
 
+  useMountTracking(kernel, componentId, componentName, parentId)
+
   const handleRender = useCallback(
-    (
-      _id: string,
-      phase: 'mount' | 'update' | 'nested-update',
-      actualDuration: number,
-      _baseDuration: number,
-      _startTime: number,
-      _commitTime: number
-    ) => {
+    (_id: string, phase: string, actualDuration: number) => {
       if (!kernel || !kernel.isEnabled()) return
 
-      // Emit mount event on first render
-      if (!mountedRef.current) {
-        mountedRef.current = true
-
-        const mountEvent: MountEvent = {
-          type: 'mount',
-          timestamp: Date.now(),
-          componentId,
-          componentName,
-          parentId: null,
-        }
-        kernel.emit(mountEvent)
-      }
-
-      // Emit render event
-      const renderPhase = phase === 'mount' ? 'mount' : 'update'
       const renderEvent: RenderEvent = {
         type: 'render',
         timestamp: Date.now(),
         componentId,
         componentName,
         duration: actualDuration,
-        phase: renderPhase,
+        phase: phase === 'mount' ? 'mount' : 'update',
       }
       kernel.emit(renderEvent)
 
-      // Call user callback
-      if (onRender) {
+      const callback = onRenderRef.current
+      if (callback) {
         const metrics = kernel.getMetrics().get(componentId)
         if (metrics) {
-          onRender(metrics)
+          callback(metrics)
         }
       }
     },
-    [kernel, componentId, componentName, onRender]
+    [kernel, componentId, componentName]
   )
 
-  // Handle unmount
-  React.useEffect(() => {
-    return () => {
-      if (kernel && mountedRef.current) {
-        const unmountEvent: UnmountEvent = {
-          type: 'unmount',
-          timestamp: Date.now(),
-          componentId,
-          componentName,
-        }
-        kernel.emit(unmountEvent)
-      }
-    }
-  }, [kernel, componentId, componentName])
-
-  return (
-    <Profiler id={componentId} onRender={handleRender}>
-      {children}
-    </Profiler>
+  return React.createElement(
+    ParentScopeContext.Provider,
+    { value: componentId },
+    React.createElement(Profiler, { id: componentId, onRender: handleRender }, children)
   )
 }
 

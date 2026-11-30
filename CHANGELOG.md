@@ -5,6 +5,76 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+
+- **SSR**: `renderToString` with `createDashboardUIPlugin()` in the provider threw
+  `document is not defined`. The dashboard (and every plugin) is now inert on the
+  server, and a server render no longer replaces the global kernel.
+- **React 17 + native ESM**: the ESM build imported `react/jsx-runtime`, which Node
+  cannot resolve for React 17 (`ERR_MODULE_NOT_FOUND`). The build no longer uses the
+  JSX runtime.
+- **Provider unmount**: plugins were never uninstalled, so the dashboard overlay, its
+  keyboard listener, memory-tracker intervals and network observers outlived the
+  provider. They are now torn down on unmount.
+- **StrictMode**: the simulated unmount/remount marked `<Scope>` and `withScope`
+  components as unmounted (and removed them from the dashboard tree) while they were
+  mounted, and counted `useScope` mounts twice. Opening the dashboard from `onReady`
+  now also survives StrictMode.
+- **useScope** re-rendered every profiled component a second time to deliver its own
+  metrics (doubling render work) and measured idle-callback delay instead of render
+  time. Renders are now reported once per commit, timed from render to commit, and
+  the handle reads metrics live without extra renders. Pending work is not run after
+  unmount.
+- **Wasted render detection** was a stub that never detected anything. `withScope`
+  components re-rendered with identical props are now recorded as wasted renders.
+- **Dashboard**: only the first tracked component appeared in the tree; nested
+  components were never nested; every refresh added document `mousemove`/`mouseup`
+  listeners; the first render removed the resize handles; typing in the search box
+  lost focus after each key; the `theme` option was ignored. All fixed (light and
+  `auto` themes added).
+- **JSON export** threw `Converting circular structure to JSON` when tracked props
+  contained React elements or circular objects, and grew quadratically with the
+  number of renders (every timeline entry copied the full render history).
+  `exportMetrics()` returned `'{}'` with the default provider (README example); it
+  now exports without a registered `json-exporter` plugin.
+- **Network correlator** missed renders that happened after the request entry was
+  observed (the common order). It no longer reports a made-up HTTP 200 status: the
+  status comes from `responseStatus` where available, otherwise 0.
+- **Metrics hooks**: a component using `useAllScopeMetrics`/`useScopeSummary`/
+  `useScopeMetrics` inside the `<Scope>` it observes looped until React's update depth
+  limit. Updates are now delivered asynchronously, at most every 100 ms.
+- **Memory**: metrics of unmounted components were kept forever. At most
+  `maxHistorySize` unmounted components (and their plugin data) are kept.
+- `withScope` on an anonymous component produced the display name `withScope()`.
+- README dashboard example did not type-check (`api` is `unknown`); it now uses
+  `getPlugin<DashboardUIPlugin>()`.
+
+### Added
+
+- Component tree: `<Scope>` and `withScope` children are nested under their parent;
+  `useScope` components are attached to the enclosing scope.
+- `useScope(name, { trackProps: true, props })` reports changed props.
+- `SerializableTree.roots` in exports lists every top-level component.
+- `./package.json` export, `engines` (`node >= 18`).
+
+### Changed
+
+- `mount`/`unmount` events of `useScope`, `<Scope>` and `withScope` are emitted from
+  layout effects; `unmount` is delivered right after the commit (a microtask later)
+  so StrictMode's simulated unmount can be told apart from a real one.
+- `useScopeMetrics`, `useAllScopeMetrics` and `useScopeSummary` refresh at most every
+  100 ms instead of synchronously on every metrics update.
+- `react-dom` is now an optional peer dependency (the package does not import it).
+- Timeline entries of `metrics-update` events no longer include `renderHistory`.
+- The `wasted-render-detector` plugin no longer has (no-op) `hooks`.
+
+### Deprecated
+
+- `options.trackAllComponents`, `trackState` (everywhere) and `<Scope trackProps>`
+  have never had an effect and are now documented as such.
+
 ## [1.0.0] - 2024-01-15
 
 ### Added
@@ -61,4 +131,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - React 17+ support
 - Concurrent Mode compatible
 
-[1.0.0]: https://github.com/ersinkoc/reactscope/releases/tag/v1.0.0
+[1.1.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.1.0
+[1.0.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.0.0

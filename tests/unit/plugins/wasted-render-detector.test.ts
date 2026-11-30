@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createWastedRenderDetectorPlugin } from '../../../src/plugins/wasted-render-detector/wasted-render-detector'
-import type { Kernel, MetricsStore, ComponentMetrics } from '../../../src/types'
+import type { Kernel, MetricsStore, ComponentMetrics, Plugin } from '../../../src/types'
 
 describe('WastedRenderDetectorPlugin', () => {
   let mockKernel: Kernel
@@ -72,57 +72,14 @@ describe('WastedRenderDetectorPlugin', () => {
     expect(typeof plugin.api?.markAsWasted).toBe('function')
   })
 
-  it('should detect wasted renders when no props change', () => {
+  it('does not guess from render events alone (no false positives)', () => {
     const plugin = createWastedRenderDetectorPlugin()
     plugin.install(mockKernel)
 
-    // First render (mount)
-    plugin.hooks?.onRender?.({
-      type: 'render',
-      componentId: 'comp-1',
-      componentName: 'TestComponent',
-      duration: 5,
-      phase: 'mount',
-      timestamp: Date.now(),
-    })
-
-    // Second render (update) with no props change
-    plugin.hooks?.onPropsChange?.({
-      type: 'props-change',
-      componentId: 'comp-1',
-      componentName: 'TestComponent',
-      changes: [], // No changes
-      timestamp: Date.now(),
-    })
-
-    plugin.hooks?.onRender?.({
-      type: 'render',
-      componentId: 'comp-1',
-      componentName: 'TestComponent',
-      duration: 5,
-      phase: 'update',
-      timestamp: Date.now(),
-    })
-
-    const wastedRenders = plugin.api?.getWastedRenders('comp-1') as unknown[]
-    expect(wastedRenders.length).toBeGreaterThanOrEqual(0) // At least tracks it
-  })
-
-  it('should not flag mount phase as wasted', () => {
-    const plugin = createWastedRenderDetectorPlugin()
-    plugin.install(mockKernel)
-
-    plugin.hooks?.onRender?.({
-      type: 'render',
-      componentId: 'comp-1',
-      componentName: 'TestComponent',
-      duration: 5,
-      phase: 'mount',
-      timestamp: Date.now(),
-    })
-
-    const wastedRenders = plugin.api?.getWastedRenders('comp-1') as unknown[]
-    expect(wastedRenders.length).toBe(0)
+    // A render without props information may be caused by state or context
+    // changes, so the detector only records renders it is told about.
+    expect((plugin as Plugin).hooks).toBeUndefined()
+    expect(plugin.api.getWastedRenders('comp-1')).toEqual([])
   })
 
   it('should mark render as wasted via API', () => {

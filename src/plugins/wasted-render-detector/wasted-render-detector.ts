@@ -1,12 +1,11 @@
 import type {
   Kernel,
   Plugin,
-  RenderEvent,
-  PropsChangeEvent,
   WastedRender,
   WastedRenderStats,
   WastedRenderReason,
 } from '../../types'
+import { pruneComponentMap } from '../../kernel/retention'
 
 export interface WastedRenderDetectorAPI {
   [key: string]: unknown
@@ -21,7 +20,10 @@ export interface WastedRenderDetectorAPI {
 
 /**
  * Wasted Render Detector Plugin
- * Detects renders where props/state didn't actually change.
+ * Records renders where props/state didn't actually change.
+ *
+ * `withScope` reports re-renders with identical props automatically. Other
+ * integrations can call `api.markAsWasted()` or `checkAndMarkWasted()`.
  */
 export class WastedRenderDetectorPlugin implements Plugin {
   readonly name = 'wasted-render-detector'
@@ -29,7 +31,6 @@ export class WastedRenderDetectorPlugin implements Plugin {
 
   private kernel: Kernel | null = null
   private wastedRenders = new Map<string, WastedRender[]>()
-  private lastPropsChange = new Map<string, number>()
   private maxHistorySize = 100
 
   readonly api: WastedRenderDetectorAPI = {
@@ -85,16 +86,6 @@ export class WastedRenderDetectorPlugin implements Plugin {
     },
   }
 
-  readonly hooks = {
-    onRender: (event: RenderEvent) => {
-      this.checkForWastedRender(event)
-    },
-
-    onPropsChange: (event: PropsChangeEvent) => {
-      this.lastPropsChange.set(event.componentId, event.timestamp)
-    },
-  }
-
   install(kernel: Kernel): void {
     this.kernel = kernel
     this.maxHistorySize = kernel.getOptions().maxHistorySize ?? 100
@@ -103,32 +94,6 @@ export class WastedRenderDetectorPlugin implements Plugin {
   uninstall(): void {
     this.kernel = null
     this.wastedRenders.clear()
-    this.lastPropsChange.clear()
-  }
-
-  private checkForWastedRender(event: RenderEvent): void {
-    if (!this.kernel) return
-
-    // Skip mount phase - first render is never wasted
-    if (event.phase === 'mount') {
-      return
-    }
-
-    const lastChange = this.lastPropsChange.get(event.componentId)
-
-    // If there's been no props change since the last render, this might be wasted
-    // We use a small time window to account for timing differences
-    const timeWindow = 5 // ms
-
-    if (!lastChange || event.timestamp - lastChange > timeWindow) {
-      // No recent props change - this render might be wasted
-      // However, state changes or context changes could also cause renders
-      // For now, we'll be conservative and only mark as wasted if explicitly told
-      // or if we can verify props were unchanged
-
-      // We'll mark this as potentially wasted based on no recent props changes
-      // The actual determination should be done at the component level
-    }
   }
 
   private recordWastedRender(
@@ -152,6 +117,7 @@ export class WastedRenderDetectorPlugin implements Plugin {
     if (!wasted) {
       wasted = []
       this.wastedRenders.set(componentId, wasted)
+      pruneComponentMap(this.wastedRenders, this.kernel)
     }
 
     wasted.push(wastedRender)

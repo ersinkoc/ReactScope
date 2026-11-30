@@ -24,6 +24,42 @@ export const DASHBOARD_CSS = `
     line-height: 1.5;
   }
 
+  :host([data-theme="light"]) {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f4f4f5;
+    --bg-tertiary: #e4e4e7;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --accent: #2563eb;
+    --success: #16a34a;
+    --warning: #ca8a04;
+    --error: #dc2626;
+    --border: #d4d4d8;
+    --fast: #16a34a;
+    --medium: #ca8a04;
+    --slow: #dc2626;
+    --wasted: #ea580c;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :host([data-theme="auto"]) {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f4f4f5;
+      --bg-tertiary: #e4e4e7;
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --warning: #ca8a04;
+      --error: #dc2626;
+      --border: #d4d4d8;
+      --fast: #16a34a;
+      --medium: #ca8a04;
+      --slow: #dc2626;
+      --wasted: #ea580c;
+    }
+  }
+
   * {
     box-sizing: border-box;
     margin: 0;

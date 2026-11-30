@@ -1,104 +1,72 @@
-import React, { forwardRef, useRef, useEffect } from 'react'
-import type { WithScopeOptions, RenderEvent, MountEvent, UnmountEvent } from '../../types'
+import React, { forwardRef, useRef, useContext } from 'react'
+import type { WithScopeOptions, RenderEvent, Plugin } from '../../types'
+import type { WastedRenderDetectorAPI } from '../../plugins/wasted-render-detector'
 import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
-import { shallowEqual } from '../../utils/shallow-equal'
+import { ParentScopeContext, useIsomorphicLayoutEffect, useMountTracking, now } from '../internal'
+import { diffProps } from '../props'
 
 /**
  * Higher-order component that adds profiling to a component.
+ *
+ * Each committed render is reported once. A re-render whose props are all
+ * identical (`Object.is`) to the previous render's props is reported to the
+ * `wasted-render-detector` plugin: wrapping the component in `React.memo` would
+ * have skipped it.
  */
 export function withScope<P extends object>(
   WrappedComponent: React.ComponentType<P>,
   options: WithScopeOptions = {}
 ): React.ComponentType<P> {
   const displayName =
-    options.name ??
-    WrappedComponent.displayName ??
-    WrappedComponent.name ??
-    'Component'
+    options.name || WrappedComponent.displayName || WrappedComponent.name || 'Component'
 
   const WithScopeComponent = forwardRef<unknown, P>((props, ref) => {
     const kernel = useScopeContextSafe()
+    const parentId = useContext(ParentScopeContext)
     const componentIdRef = useRef<string | null>(null)
-    const mountedRef = useRef(false)
+    const committedRenderRef = useRef<object | null>(null)
     const prevPropsRef = useRef<Record<string, unknown> | null>(null)
-    const renderStartRef = useRef<number>(0)
 
-    // Generate component ID on first render
-    if (!componentIdRef.current) {
+    if (componentIdRef.current === null) {
       componentIdRef.current = uid()
     }
-
     const componentId = componentIdRef.current
 
-    // Track render start time
-    renderStartRef.current = performance.now()
+    const renderToken = {}
+    const renderStart = now()
 
-    // Handle mount/unmount
-    useEffect(() => {
-      if (!kernel || !kernel.isEnabled()) return
+    useMountTracking(kernel, componentId, displayName, parentId)
 
-      if (!mountedRef.current) {
-        mountedRef.current = true
+    useIsomorphicLayoutEffect(() => {
+      if (!kernel || !kernel.isEnabled() || committedRenderRef.current === renderToken) return
+      committedRenderRef.current = renderToken
 
-        const mountEvent: MountEvent = {
-          type: 'mount',
-          timestamp: Date.now(),
-          componentId,
-          componentName: displayName,
-          parentId: null,
-        }
-        kernel.emit(mountEvent)
-      }
-
-      return () => {
-        const unmountEvent: UnmountEvent = {
-          type: 'unmount',
-          timestamp: Date.now(),
-          componentId,
-          componentName: displayName,
-        }
-        kernel.emit(unmountEvent)
-      }
-    }, [kernel, componentId])
-
-    // Track render
-    useEffect(() => {
-      if (!kernel || !kernel.isEnabled()) return
-
-      const duration = performance.now() - renderStartRef.current
-      const phase = prevPropsRef.current === null ? 'mount' : 'update'
+      const currentProps = props as Record<string, unknown>
+      const prevProps = prevPropsRef.current
+      prevPropsRef.current = { ...currentProps }
 
       const renderEvent: RenderEvent = {
         type: 'render',
         timestamp: Date.now(),
         componentId,
         componentName: displayName,
-        duration,
-        phase,
+        duration: now() - renderStart,
+        phase: prevProps === null ? 'mount' : 'update',
       }
       kernel.emit(renderEvent)
 
-      // Track props changes
-      if (options.trackProps && prevPropsRef.current !== null) {
-        const prevProps = prevPropsRef.current
-        const changes = []
+      if (prevProps !== null) {
+        const changes = diffProps(prevProps, currentProps)
 
-        for (const key of Object.keys(props)) {
-          const prev = (prevProps as Record<string, unknown>)[key]
-          const next = (props as Record<string, unknown>)[key]
-
-          if (!Object.is(prev, next)) {
-            changes.push({
-              key,
-              prev,
-              next,
-              isDeepEqual: shallowEqual(prev, next),
-            })
-          }
-        }
-
-        if (changes.length > 0) {
+        if (changes.length === 0) {
+          const detector = kernel.getPlugin<Plugin & { api: WastedRenderDetectorAPI }>('wasted-render-detector')
+          detector?.api.markAsWasted(
+            componentId,
+            'props-unchanged',
+            'Re-rendered with identical props; React.memo would have skipped this render'
+          )
+        } else if (options.trackProps) {
           kernel.emit({
             type: 'props-change',
             timestamp: Date.now(),
@@ -109,19 +77,19 @@ export function withScope<P extends object>(
         }
       }
 
-      // Call user callback
       if (options.onRender) {
         const metrics = kernel.getMetrics().get(componentId)
         if (metrics) {
           options.onRender(metrics)
         }
       }
-
-      // Update prev props
-      prevPropsRef.current = { ...props } as Record<string, unknown>
     })
 
-    return <WrappedComponent {...(props as P)} ref={ref} />
+    return React.createElement(
+      ParentScopeContext.Provider,
+      { value: componentId },
+      React.createElement(WrappedComponent as React.ComponentType<P & { ref?: unknown }>, { ...(props as P), ref })
+    )
   })
 
   WithScopeComponent.displayName = `withScope(${displayName})`

@@ -302,7 +302,10 @@ export interface SerializableMetrics {
 }
 
 export interface SerializableTree {
+  /** First top-level component (kept for backwards compatibility). */
   root: SerializableTreeNode | null
+  /** Every top-level component, in mount order. */
+  roots?: SerializableTreeNode[]
 }
 
 export interface SerializableTreeNode {
@@ -341,8 +344,14 @@ export interface PluginHooks {
 
 export interface KernelOptions {
   enabled?: boolean
+  /**
+   * @deprecated Reserved, has no effect. Only components wrapped with
+   * `useScope`, `<Scope>` or `withScope` are tracked.
+   */
   trackAllComponents?: boolean
+  /** Fraction (0-1) of render events forwarded to plugins. */
   sampleRate?: number
+  /** Upper bound for every history buffer (timeline, render history, ...). */
   maxHistorySize?: number
 }
 
@@ -411,7 +420,7 @@ export interface EventBus {
     eventType: T,
     handler: (event: Extract<KernelEvent, { type: T }>) => void
   ): () => void
-  off(eventType: string, handler: Function): void
+  off(eventType: string, handler: (...args: never[]) => unknown): void
   once<T extends KernelEvent['type']>(
     eventType: T,
     handler: (event: Extract<KernelEvent, { type: T }>) => void
@@ -445,13 +454,23 @@ export interface ScopeProps {
   children: React.ReactNode
   name?: string
   onRender?: (metrics: ComponentMetrics) => void
+  /** @deprecated Has no effect: `<Scope>` cannot see its children's props. Use `withScope` instead. */
   trackProps?: boolean
+  /** @deprecated Reserved, has no effect. */
   trackState?: boolean
 }
 
 export interface UseScopeOptions {
+  /**
+   * The component's props. When given together with `trackProps: true`, changed
+   * props are reported as `props-change` events after every committed render.
+   */
+  props?: Record<string, unknown>
+  /** Report props changes; requires `props`. */
   trackProps?: boolean
+  /** @deprecated Reserved, has no effect. */
   trackState?: boolean
+  /** Called after every committed render with the component's metrics. */
   onRender?: (metrics: ComponentMetrics) => void
 }
 
@@ -468,7 +487,9 @@ export interface ScopeHandle {
 
 export interface WithScopeOptions {
   name?: string
+  /** Report which props changed between renders as `props-change` events. */
   trackProps?: boolean
+  /** @deprecated Reserved, has no effect. */
   trackState?: boolean
   onRender?: (metrics: ComponentMetrics) => void
 }

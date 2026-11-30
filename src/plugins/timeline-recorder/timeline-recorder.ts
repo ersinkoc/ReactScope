@@ -6,6 +6,7 @@ import type {
   TimelineRecording,
 } from '../../types'
 import { uid } from '../../utils/uid'
+import { safeStringify } from '../../utils/serialize'
 
 export interface TimelineRecorderAPI {
   [key: string]: unknown
@@ -57,7 +58,7 @@ export class TimelineRecorderPlugin implements Plugin {
     },
 
     exportRecording: () => {
-      return JSON.stringify(this.getRecording(), null, 2)
+      return safeStringify(this.getRecording(), 2)
     },
 
     getTimeRange: () => {
