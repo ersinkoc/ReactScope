@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
 import { createLifecycleTrackerPlugin } from '../../../src/plugins/lifecycle-tracker/lifecycle-tracker'
-import type { Kernel, MountEvent, UnmountEvent } from '../../../src/types'
+import type { MountEvent, UnmountEvent } from '../../../src/types'
 
 const mount = (id: string, timestamp: number, parentId: string | null = null): MountEvent => ({
   type: 'mount',
@@ -18,7 +18,7 @@ const unmount = (id: string, timestamp: number): UnmountEvent => ({
 })
 
 function setup(options: Parameters<typeof createKernel>[0] = {}) {
-  const kernel = createKernel(options) as Kernel
+  const kernel = createKernel(options)
   const plugin = createLifecycleTrackerPlugin()
   plugin.install(kernel)
   return { kernel, plugin, api: plugin.api }
@@ -104,8 +104,8 @@ describe('LifecycleTrackerPlugin (real kernel)', () => {
 
   it('falls back to a history size of 100 when the kernel has none', () => {
     const plugin = createLifecycleTrackerPlugin()
-    const kernel = createKernel() as Kernel
-    plugin.install({ ...kernel, getOptions: () => ({}) } as unknown as Kernel)
+    const kernel = createKernel()
+    plugin.install({ ...kernel, getOptions: () => ({}) })
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(100)
   })
 })

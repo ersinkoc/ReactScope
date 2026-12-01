@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
-import { createDefaultMetrics, createMetricsStore, MetricsStoreImpl } from '../../../src/kernel/metrics-store'
+import { createDefaultMetrics, createMetricsStore, type MetricsStoreImpl } from '../../../src/kernel/metrics-store'
 import { createRenderTrackerPlugin } from '../../../src/plugins/render-tracker/render-tracker'
 import { createPropsDifferPlugin } from '../../../src/plugins/props-differ/props-differ'
-import type { Kernel, PropsChangeEvent, RenderEvent } from '../../../src/types'
+import type { PropsChangeEvent, RenderEvent } from '../../../src/types'
 
 const render = (id: string, duration: number, timestamp: number): RenderEvent => ({
   type: 'render',
@@ -30,7 +30,7 @@ describe('RenderTrackerPlugin (real kernel)', () => {
   })
 
   it('tracks renders and answers queries', () => {
-    const kernel = createKernel() as Kernel
+    const kernel = createKernel()
     const plugin = createRenderTrackerPlugin()
     plugin.install(kernel)
     const { api } = plugin
@@ -49,15 +49,15 @@ describe('RenderTrackerPlugin (real kernel)', () => {
   })
 
   it('caps render history and falls back to 1000 entries without a kernel option', () => {
-    const kernel = createKernel({ maxHistorySize: 2 }) as Kernel
+    const kernel = createKernel({ maxHistorySize: 2 })
     const plugin = createRenderTrackerPlugin()
     plugin.install(kernel)
     for (let i = 0; i < 3; i++) plugin.hooks.onRender(render('a', i, i))
     expect(plugin.api.getRenderHistory('a').map((r) => r.duration)).toEqual([1, 2])
 
     const other = createRenderTrackerPlugin()
-    const real = createKernel() as Kernel
-    other.install({ ...real, getOptions: () => ({}), getMetrics: () => real.getMetrics(), updateMetrics: real.updateMetrics.bind(real) } as unknown as Kernel)
+    const real = createKernel()
+    other.install({ ...real, getOptions: () => ({}), getMetrics: () => real.getMetrics(), updateMetrics: real.updateMetrics.bind(real) })
     other.hooks.onRender(render('z', 1, 1))
     expect(real.getMetrics().get('z')!.renderHistory).toHaveLength(1)
   })
@@ -84,7 +84,7 @@ describe('PropsDifferPlugin (real kernel)', () => {
   })
 
   it('records snapshots, changes and statistics', () => {
-    const kernel = createKernel({ maxHistorySize: 2 }) as Kernel
+    const kernel = createKernel({ maxHistorySize: 2 })
     const plugin = createPropsDifferPlugin()
     plugin.install(kernel)
     const { api } = plugin
@@ -120,8 +120,8 @@ describe('PropsDifferPlugin (real kernel)', () => {
     const plugin = createPropsDifferPlugin()
     plugin.hooks.onPropsChange(change('a', ['x']))
     expect(plugin.api.getLastChange('a')).toBeNull()
-    const real = createKernel() as Kernel
-    plugin.install({ ...real, getOptions: () => ({}) } as unknown as Kernel)
+    const real = createKernel()
+    plugin.install({ ...real, getOptions: () => ({}) })
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(100)
     expect((plugin as unknown as { getLastChangeTime(id: string, key: string): number }).getLastChangeTime('none', 'x')).toBe(0)
   })

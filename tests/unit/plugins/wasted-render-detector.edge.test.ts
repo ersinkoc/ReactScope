@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
 import { createWastedRenderDetectorPlugin } from '../../../src/plugins/wasted-render-detector/wasted-render-detector'
-import type { Kernel } from '../../../src/types'
 
 function setup(options: Parameters<typeof createKernel>[0] = {}) {
-  const kernel = createKernel(options) as Kernel
+  const kernel = createKernel(options)
   const plugin = createWastedRenderDetectorPlugin()
   plugin.install(kernel)
   return { kernel, plugin, api: plugin.api }
@@ -73,8 +72,8 @@ describe('WastedRenderDetectorPlugin (real kernel)', () => {
 
   it('falls back to a history size of 100 when the kernel has none', () => {
     const plugin = createWastedRenderDetectorPlugin()
-    const kernel = createKernel() as Kernel
-    const fake = { ...kernel, getOptions: () => ({}) } as unknown as Kernel
+    const kernel = createKernel()
+    const fake = { ...kernel, getOptions: () => ({}) }
     plugin.install(fake)
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(100)
   })

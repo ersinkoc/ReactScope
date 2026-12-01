@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `typesVersions` for TypeScript projects with `moduleResolution: "node"`
+  (node10), which ignores `exports`: the ten `@oxog/reactscope/plugins/*`
+  subpaths now resolve to their type declarations there.
+
+### Changed
+
+- `@types/react` (`>=17.0.0`) is declared as an optional peer dependency: the
+  type declarations import `react`, so TypeScript users need it. npm does not
+  install optional peers; the runtime is unchanged.
+- Tooling: adopted oxog-standard (ESLint 10 with typescript-eslint type-checked
+  rules, TypeScript 5.9, tsup 8.5, publint and Are The Types Wrong in
+  `test:package`, managed CI and tag-triggered npm Trusted Publishing). Lint
+  fixes in the sources only remove redundant type assertions and turn type-only
+  imports into `import type`; the built JavaScript and declarations are
+  unchanged.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

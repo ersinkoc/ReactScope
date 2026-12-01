@@ -187,7 +187,7 @@ describe('TimelineRecorderPlugin', () => {
 
     const exported = plugin.api?.exportRecording()
     expect(typeof exported).toBe('string')
-    const parsed = JSON.parse(exported!)
+    const parsed = JSON.parse(exported)
     expect(parsed.events).toBeDefined()
   })
 

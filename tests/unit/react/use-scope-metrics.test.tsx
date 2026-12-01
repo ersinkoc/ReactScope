@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, render, waitFor, act } from '@testing-library/react'
 import { ReactScopeProvider, useScope, useScopeMetrics, useScopeSummary } from '../../../src/react'

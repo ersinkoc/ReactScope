@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
 import { createMemoryTrackerPlugin } from '../../../src/plugins/memory-tracker/memory-tracker'
-import type { Kernel } from '../../../src/types'
 
 const heap = { usedJSHeapSize: 1000, totalJSHeapSize: 4000, jsHeapSizeLimit: 8000 }
 let original: PropertyDescriptor | undefined
@@ -20,7 +19,7 @@ afterEach(() => {
 })
 
 function setup(options: Parameters<typeof createKernel>[0] = {}) {
-  const kernel = createKernel(options) as Kernel
+  const kernel = createKernel(options)
   const plugin = createMemoryTrackerPlugin()
   plugin.install(kernel)
   return { kernel, plugin, api: plugin.api }
@@ -88,8 +87,8 @@ describe('MemoryTrackerPlugin (edge cases)', () => {
 
   it('falls back to a history size of 1000 when the kernel has none', () => {
     const plugin = createMemoryTrackerPlugin()
-    const kernel = createKernel() as Kernel
-    plugin.install({ ...kernel, getOptions: () => ({}) } as unknown as Kernel)
+    const kernel = createKernel()
+    plugin.install({ ...kernel, getOptions: () => ({}) })
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(1000)
   })
 

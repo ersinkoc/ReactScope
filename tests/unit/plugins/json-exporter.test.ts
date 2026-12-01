@@ -96,7 +96,7 @@ describe('JSONExporterPlugin', () => {
     const plugin = createJSONExporterPlugin()
     plugin.install(mockKernel)
 
-    const exported = plugin.api?.exportAll() as string
+    const exported = plugin.api?.exportAll()
     expect(typeof exported).toBe('string')
 
     const parsed = JSON.parse(exported)
@@ -107,7 +107,7 @@ describe('JSONExporterPlugin', () => {
     const plugin = createJSONExporterPlugin()
     plugin.install(mockKernel)
 
-    const exported = plugin.api?.exportComponent('comp-1') as string
+    const exported = plugin.api?.exportComponent('comp-1')
     expect(typeof exported).toBe('string')
 
     const parsed = JSON.parse(exported)

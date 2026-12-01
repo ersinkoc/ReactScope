@@ -83,7 +83,7 @@ describe('DashboardUIPlugin', () => {
     expect(document.getElementById('reactscope-dashboard-host')!.getAttribute('data-theme')).toBe('auto')
 
     ;(shadow().querySelector('.tree-node-content') as HTMLElement).click()
-    const details = shadow().querySelector('.details-panel')!.textContent!
+    const details = shadow().querySelector('.details-panel')!.textContent
     expect(details).toContain('SlowList')
     expect(details).toContain('Wasted Renders1')
 

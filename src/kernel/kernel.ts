@@ -6,9 +6,9 @@ import type {
   MetricsStore,
   Plugin,
 } from '../types'
-import { createEventBus, EventBusImpl } from './event-bus'
-import { createMetricsStore, createDefaultMetrics, MetricsStoreImpl } from './metrics-store'
-import { createPluginRegistry, PluginRegistryImpl } from './plugin-registry'
+import { createEventBus, type EventBusImpl } from './event-bus'
+import { createMetricsStore, createDefaultMetrics, type MetricsStoreImpl } from './metrics-store'
+import { createPluginRegistry, type PluginRegistryImpl } from './plugin-registry'
 import { uid } from '../utils/uid'
 
 const DEFAULT_OPTIONS: Required<KernelOptions> = {

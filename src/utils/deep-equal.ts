@@ -24,7 +24,7 @@ export function deepEqual(a: unknown, b: unknown, seen = new WeakMap<object, unk
   }
 
   // Both are objects at this point
-  const objA = a as object
+  const objA = a
   const objB = b as object
 
   // Check for circular references

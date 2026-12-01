@@ -423,7 +423,7 @@ export class DashboardUIPlugin implements Plugin {
   }
 
   private renderTreePanel(panel: HTMLDivElement): void {
-    const searchInput = createElement('input', 'search-input') as HTMLInputElement
+    const searchInput = createElement('input', 'search-input')
     searchInput.type = 'text'
     searchInput.placeholder = 'Search components...'
     searchInput.value = this.state.searchQuery

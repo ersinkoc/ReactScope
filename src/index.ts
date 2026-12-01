@@ -76,6 +76,7 @@ export type {
 } from './types'
 
 // Kernel
+import type { Kernel, MetricsStore, Plugin, PluginHooks } from './types'
 import { getKernel as getGlobalKernel } from './kernel'
 import { JSONExporterPlugin } from './plugins/json-exporter'
 export {
@@ -165,11 +166,11 @@ export {
 export function createPlugin(config: {
   name: string
   version: string
-  hooks?: import('./types').PluginHooks
+  hooks?: PluginHooks
   api?: Record<string, unknown>
-  install?: (kernel: import('./types').Kernel) => void
+  install?: (kernel: Kernel) => void
   uninstall?: () => void
-}): import('./types').Plugin {
+}): Plugin {
   return {
     name: config.name,
     version: config.version,
@@ -181,7 +182,7 @@ export function createPlugin(config: {
 }
 
 // Convenience function to get metrics from global kernel
-export function getMetrics(): import('./types').MetricsStore | null {
+export function getMetrics(): MetricsStore | null {
   const kernel = getGlobalKernel()
   return kernel?.getMetrics() ?? null
 }

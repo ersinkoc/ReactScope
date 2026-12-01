@@ -1,4 +1,5 @@
-import React, { StrictMode, useState } from 'react'
+import type React from 'react';
+import { StrictMode, useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, act, fireEvent } from '@testing-library/react'
 import {

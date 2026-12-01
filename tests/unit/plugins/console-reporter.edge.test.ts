@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
 import { createConsoleReporterPlugin } from '../../../src/plugins/console-reporter/console-reporter'
-import type { Kernel, MountEvent, PropsChangeEvent, RenderEvent, UnmountEvent } from '../../../src/types'
+import type { MountEvent, PropsChangeEvent, RenderEvent, UnmountEvent } from '../../../src/types'
 
 const render = (duration: number, id = 'c', name = 'C'): RenderEvent => ({
   type: 'render',
@@ -87,7 +87,7 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
 
   it('reports render, mount, unmount and props events directly', () => {
     const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false })
-    plugin.install(createKernel() as Kernel)
+    plugin.install(createKernel())
     plugin.hooks.onRender(render(2))
     plugin.hooks.onRender(render(40))
     plugin.hooks.onMount(mount())
@@ -135,7 +135,7 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
   })
 
   it('groups events per component and flushes on unmount and uninstall', () => {
-    const kernel = createKernel() as Kernel
+    const kernel = createKernel()
     kernel.updateMetrics('c', { componentName: 'Named' })
     const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false, groupByComponent: true })
     plugin.install(kernel)

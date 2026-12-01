@@ -1,7 +1,16 @@
 // Runs the README examples in a browser-like environment (happy-dom) against the
 // installed package and the latest React the peer range resolves to.
 import assert from 'node:assert/strict'
-import { Window } from 'happy-dom'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+// happy-dom is a dev dependency of this repo, not of the scratch project the archive
+// is installed into: resolve it from the repo root (OXOG_PACKAGE_ROOT, set by
+// scripts/check-package.mjs).
+if (!process.env.OXOG_PACKAGE_ROOT) throw new Error('OXOG_PACKAGE_ROOT is not set (run through scripts/check-package.mjs)')
+const fromRoot = createRequire(join(process.env.OXOG_PACKAGE_ROOT, 'package.json'))
+const { Window } = await import(pathToFileURL(fromRoot.resolve('happy-dom')).href)
 
 const window = new Window({ url: 'http://localhost/' })
 for (const key of Object.getOwnPropertyNames(window)) {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
 import { createNetworkCorrelatorPlugin } from '../../../src/plugins/network-correlator/network-correlator'
-import type { Kernel, RenderEvent } from '../../../src/types'
+import type { RenderEvent } from '../../../src/types'
 
 type Internals = {
   recordRequest(entry: Partial<PerformanceResourceTiming> & { responseStatus?: number }): void
@@ -22,7 +22,7 @@ const renderAt = (id: string, perfTime: number): RenderEvent => ({
 
 function setup(maxHistorySize?: number) {
   const plugin = createNetworkCorrelatorPlugin()
-  plugin.install(createKernel(maxHistorySize ? { maxHistorySize } : {}) as Kernel)
+  plugin.install(createKernel(maxHistorySize ? { maxHistorySize } : {}))
   return { plugin, api: plugin.api, internals: plugin as unknown as Internals }
 }
 
@@ -86,8 +86,8 @@ describe('NetworkCorrelatorPlugin (edge cases)', () => {
 
   it('falls back to a history size of 1000 when the kernel has none', () => {
     const plugin = createNetworkCorrelatorPlugin()
-    const kernel = createKernel() as Kernel
-    plugin.install({ ...kernel, getOptions: () => ({}) } as unknown as Kernel)
+    const kernel = createKernel()
+    plugin.install({ ...kernel, getOptions: () => ({}) })
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(1000)
   })
 })

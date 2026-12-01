@@ -57,7 +57,7 @@ export class EventBusImpl implements IEventBus {
     const handlers = this.listeners.get(eventType)!
     handlers.add(handler as EventHandler)
 
-    return () => this.off(eventType, handler as EventHandler)
+    return () => this.off(eventType, handler)
   }
 
   /**
