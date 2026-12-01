@@ -169,11 +169,11 @@ export function DocsPage() {
                   },
                   {
                     title: 'Zero Dependencies',
-                    description: 'No external runtime dependencies. Everything is built from scratch for optimal performance.',
+                    description: 'No runtime dependencies: react and react-dom are peer dependencies.',
                   },
                   {
-                    title: 'React 18+ Support',
-                    description: 'Full support for React 18 features including Concurrent Mode and Suspense.',
+                    title: 'React 17+ and SSR',
+                    description: 'Works with React 17 and newer. Server rendering has no side effects, and StrictMode\'s simulated remounts are not counted twice.',
                   },
                 ].map((concept) => (
                   <div key={concept.title} className="gradient-border p-5">
@@ -203,7 +203,7 @@ export function DocsPage() {
                       Try the Playground
                     </h3>
                     <p className="text-zinc-400 text-sm">
-                      Experiment with ReactScope in an interactive environment
+                      Edit the examples and simulate the events ReactScope reports
                     </p>
                   </div>
                 </div>

@@ -7,7 +7,6 @@ const features = [
   { name: 'Memory Tracking', reactscope: true, devtools: 'partial', wdyr: false },
   { name: 'Network Correlation', reactscope: true, devtools: false, wdyr: false },
   { name: 'JSON Export', reactscope: true, devtools: 'partial', wdyr: false },
-  { name: 'Production Safe', reactscope: true, devtools: false, wdyr: 'partial' },
   { name: 'Full TypeScript', reactscope: true, devtools: true, wdyr: true },
 ]
 

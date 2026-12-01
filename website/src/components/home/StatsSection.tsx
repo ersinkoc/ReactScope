@@ -4,7 +4,7 @@ const stats = [
   { value: '0', label: 'Dependencies' },
   { value: '10', label: 'Built-in Plugins' },
   { value: '100%', label: 'TypeScript' },
-  { value: '<5kb', label: 'Core Size (gzip)' },
+  { value: '17+', label: 'React Versions' },
 ]
 
 export function StatsSection() {

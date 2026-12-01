@@ -25,10 +25,10 @@ const steps = [
   {
     number: '3',
     title: 'Analyze Metrics',
-    description: 'Access real-time metrics including render counts, timing, and wasted renders.',
-    code: `scope.renderCount    // 42
-scope.averageRenderTime // 1.23ms
-scope.wastedRenders  // 5`,
+    description: 'Read live metrics such as render counts and timings, or open the dashboard for the whole tree.',
+    code: `scope.renderCount       // e.g. 42
+scope.averageRenderTime // e.g. 1.23 (ms)
+scope.lastRenderTime    // e.g. 0.87 (ms)`,
     file: 'output',
     color: 'pink-500',
   },

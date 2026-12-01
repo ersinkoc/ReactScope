@@ -18,7 +18,7 @@ const features = [
       </svg>
     ),
     title: 'Wasted Render Detection',
-    description: 'Automatically identify unnecessary re-renders when props and state haven\'t changed.',
+    description: 'withScope flags re-renders whose props are identical to the previous render: renders React.memo would have skipped.',
     gradient: 'from-amber-500/20 to-orange-600/20',
   },
   {
@@ -28,7 +28,7 @@ const features = [
       </svg>
     ),
     title: 'Props Diffing',
-    description: 'Deep comparison between renders to identify which props cause updates.',
+    description: 'See which props changed between renders, and which changes were new objects with equal contents.',
     gradient: 'from-green-500/20 to-emerald-600/20',
   },
   {
@@ -38,7 +38,7 @@ const features = [
       </svg>
     ),
     title: 'Memory Monitoring',
-    description: 'Track heap usage over time and detect potential memory leaks in your app.',
+    description: 'Track heap usage over time and flag steady growth, where the browser exposes performance.memory (Chromium).',
     gradient: 'from-purple-500/20 to-violet-600/20',
   },
   {
@@ -48,7 +48,7 @@ const features = [
       </svg>
     ),
     title: 'Network Correlation',
-    description: 'Link network requests to component renders to understand data flow.',
+    description: 'Link Resource Timing entries to the component renders that follow them.',
     gradient: 'from-cyan-500/20 to-blue-600/20',
   },
   {
