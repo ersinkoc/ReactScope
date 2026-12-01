@@ -6,9 +6,9 @@ describe('ConsoleReporterPlugin', () => {
   let mockKernel: Kernel
   let mockMetricsStore: MetricsStore
   let metricsMap: Map<string, ComponentMetrics>
-  let consoleDebugSpy: MockInstance<any[], void>
-  let consoleInfoSpy: MockInstance<any[], void>
-  let consoleWarnSpy: MockInstance<any[], void>
+  let consoleDebugSpy: MockInstance<(...args: any[]) => void>
+  let consoleInfoSpy: MockInstance<(...args: any[]) => void>
+  let consoleWarnSpy: MockInstance<(...args: any[]) => void>
 
   beforeEach(() => {
     metricsMap = new Map()
