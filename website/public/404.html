@@ -4,17 +4,14 @@
     <meta charset="utf-8">
     <title>ReactScope</title>
     <script type="text/javascript">
-      // Single Page Apps for GitHub Pages
-      // MIT License - https://github.com/rafgraph/spa-github-pages
-      var pathSegmentsToKeep = 0;
+      // GitHub Pages serves this file for unknown paths. The site uses hash routing,
+      // so send /docs/api (or an old /docs/api.html link) to /#/docs/api.
       var l = window.location;
-      l.replace(
-        l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-        l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
-        l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
-        (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
-        l.hash
-      );
+      var path = l.pathname
+        .replace(/\/index\.html$/, '/')
+        .replace(/\.html$/, '')
+        .replace(/\/+$/, '');
+      l.replace(l.protocol + '//' + l.host + '/#' + (path || '/') + l.search + l.hash);
     </script>
   </head>
   <body>
