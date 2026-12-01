@@ -1,6 +1,94 @@
 import { Link } from 'react-router-dom'
+import { useScrollToSection } from '../../lib/useScrollToSection'
+
+const basicExample = `import { useState } from 'react'
+import { ReactScopeProvider, useScope, useScopeSummary } from '@oxog/reactscope'
+
+function Counter() {
+  const scope = useScope('Counter')
+  const [count, setCount] = useState(0)
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Clicked {count} times (renders before this one: {scope.renderCount})
+    </button>
+  )
+}
+
+function Summary() {
+  // Refreshed at most every 100 ms
+  const summary = useScopeSummary()
+  return <p>{summary.totalComponents} components, {summary.totalRenders} renders</p>
+}
+
+export default function App() {
+  return (
+    <ReactScopeProvider>
+      <Counter />
+      <Summary />
+    </ReactScopeProvider>
+  )
+}`
+
+const customPluginExample = `import { ReactScopeProvider, createPlugin } from '@oxog/reactscope'
+
+const slowRenders: string[] = []
+
+// Collect renders slower than one 60 fps frame
+const slowRenderPlugin = createPlugin({
+  name: 'slow-renders',
+  version: '1.0.0',
+  hooks: {
+    onRender(event) {
+      if (event.duration > 16) {
+        slowRenders.push(\`\${event.componentName}: \${event.duration.toFixed(1)}ms\`)
+      }
+    },
+    onUnmount(event) {
+      console.log(\`\${event.componentName} unmounted\`)
+    },
+  },
+})
+
+export function App({ children }: { children: React.ReactNode }) {
+  return (
+    <ReactScopeProvider plugins={[slowRenderPlugin]}>
+      {children}
+    </ReactScopeProvider>
+  )
+}`
+
+const productionExample = `import { ReactScopeProvider } from '@oxog/reactscope'
+import { createDashboardUIPlugin } from '@oxog/reactscope/plugins/dashboard-ui'
+
+const isDev = process.env.NODE_ENV !== 'production'
+
+export function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <ReactScopeProvider
+      enabled={isDev}
+      plugins={isDev ? [createDashboardUIPlugin()] : []}
+      options={{
+        sampleRate: 0.1,     // forward 10% of render events to plugins
+        maxHistorySize: 200, // bound every history buffer
+      }}
+    >
+      {children}
+    </ReactScopeProvider>
+  )
+}`
+
+function ExampleCode({ code }: { code: string }) {
+  return (
+    <div className="gradient-border p-4 bg-black/40">
+      <pre className="text-sm overflow-x-auto"><code className="language-tsx">{code}</code></pre>
+    </div>
+  )
+}
 
 export function ExamplesPage() {
+  useScrollToSection()
+
   return (
     <div>
       {/* Breadcrumb */}
@@ -80,12 +168,12 @@ export function ExamplesPage() {
             <div className="flex-1">
               <h3 className="text-lg font-semibold mb-2 group-hover:text-green-400 transition">Production Setup</h3>
               <p className="text-zinc-400 text-sm mb-4">
-                Best practices for using ReactScope in production. Sampling, conditional loading, and performance.
+                Keep ReactScope out of production builds, or sample it. ReactScope does not strip itself.
               </p>
               <div className="flex flex-wrap gap-2">
+                <span className="px-2 py-1 rounded text-xs bg-zinc-800 text-zinc-400">enabled</span>
                 <span className="px-2 py-1 rounded text-xs bg-zinc-800 text-zinc-400">Sampling</span>
-                <span className="px-2 py-1 rounded text-xs bg-zinc-800 text-zinc-400">Lazy Loading</span>
-                <span className="px-2 py-1 rounded text-xs bg-zinc-800 text-zinc-400">Tree Shaking</span>
+                <span className="px-2 py-1 rounded text-xs bg-zinc-800 text-zinc-400">Subpath imports</span>
               </div>
             </div>
             <svg className="w-5 h-5 text-zinc-500 group-hover:text-green-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -95,11 +183,40 @@ export function ExamplesPage() {
         </Link>
       </div>
 
+      {/* Example Sections */}
+      <section id="basic" className="mt-16 scroll-mt-24">
+        <h2 className="text-2xl font-bold mb-4">Basic Usage</h2>
+        <p className="text-zinc-400 mb-6">
+          Profile a component with <code>useScope</code> and show totals with <code>useScopeSummary</code>. The handle reads metrics
+          live, so a value read during render includes every previously committed render.
+        </p>
+        <ExampleCode code={basicExample} />
+      </section>
+
+      <section id="custom-plugin" className="mt-16 scroll-mt-24">
+        <h2 className="text-2xl font-bold mb-4">Custom Plugin</h2>
+        <p className="text-zinc-400 mb-6">
+          A plugin receives kernel events through its <code>hooks</code> (<code>onRender</code>, <code>onMount</code>,{' '}
+          <code>onUnmount</code>, <code>onPropsChange</code>, ...). Pass it to the provider next to the built-in ones.
+        </p>
+        <ExampleCode code={customPluginExample} />
+      </section>
+
+      <section id="production" className="mt-16 scroll-mt-24">
+        <h2 className="text-2xl font-bold mb-4">Production Setup</h2>
+        <p className="text-zinc-400 mb-6">
+          ReactScope does not remove itself from production builds. Disable it with <code>enabled</code>, load the dashboard only in
+          development, and lower <code>sampleRate</code> if you keep it on. Note that <code>&lt;Scope&gt;</code> relies on React's{' '}
+          <code>&lt;Profiler&gt;</code>, which reports no renders in production builds; <code>useScope</code> and <code>withScope</code> keep working.
+        </p>
+        <ExampleCode code={productionExample} />
+      </section>
+
       {/* Try Playground */}
       <div className="mt-12 gradient-border p-8 text-center">
         <h2 className="text-xl font-bold mb-4">Want to try it yourself?</h2>
         <p className="text-zinc-400 mb-6">
-          Experiment with ReactScope in our interactive playground.
+          Edit the examples and simulate the events ReactScope reports in the playground.
         </p>
         <Link
           to="/playground"

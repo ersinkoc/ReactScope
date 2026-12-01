@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useScrollToSection } from '../../lib/useScrollToSection'
 
 export function GettingStartedPage() {
   const [activeTab, setActiveTab] = useState<'npm' | 'yarn' | 'pnpm'>('npm')
+  useScrollToSection()
 
   const installCommands = {
     npm: 'npm install @oxog/reactscope',
@@ -59,6 +61,13 @@ export function GettingStartedPage() {
             <span className="text-green-400">{installCommands[activeTab]}</span>
           </div>
         </div>
+
+        <p className="text-zinc-400 text-sm mt-4">
+          Requires React 17 or newer (<code className="bg-zinc-800/80 px-1.5 py-0.5 rounded text-blue-400 text-xs">react</code> and{' '}
+          <code className="bg-zinc-800/80 px-1.5 py-0.5 rounded text-blue-400 text-xs">react-dom</code> are peer dependencies).
+          Server rendering is supported: nothing touches <code className="bg-zinc-800/80 px-1.5 py-0.5 rounded text-blue-400 text-xs">window</code> or{' '}
+          <code className="bg-zinc-800/80 px-1.5 py-0.5 rounded text-blue-400 text-xs">document</code> until the provider mounts in the browser.
+        </p>
       </section>
 
       {/* Basic Setup */}
@@ -99,10 +108,10 @@ function App() {
         <div className="gradient-border p-4 bg-black/40 mb-6">
           <pre className="text-sm overflow-x-auto"><code className="language-tsx">{`import { useScope } from '@oxog/reactscope'
 
-function MyComponent({ data }) {
+function MyComponent({ data }: { data: string }) {
   const scope = useScope('MyComponent')
 
-  // Access metrics
+  // Read during render: includes every previously committed render
   console.log('Render count:', scope.renderCount)
   console.log('Average render time:', scope.averageRenderTime)
   console.log('Wasted renders:', scope.wastedRenders)
@@ -114,15 +123,15 @@ function MyComponent({ data }) {
         <div className="grid sm:grid-cols-3 gap-4">
           <div className="gradient-border p-4">
             <div className="text-sm font-medium text-blue-400 mb-1">renderCount</div>
-            <div className="text-zinc-400 text-xs">Total number of times the component has rendered</div>
+            <div className="text-zinc-400 text-xs">Committed renders reported so far (the render in progress is not yet included)</div>
           </div>
           <div className="gradient-border p-4">
             <div className="text-sm font-medium text-purple-400 mb-1">averageRenderTime</div>
-            <div className="text-zinc-400 text-xs">Average render duration in milliseconds</div>
+            <div className="text-zinc-400 text-xs">Average time from the hook call to the commit, in milliseconds</div>
           </div>
           <div className="gradient-border p-4">
             <div className="text-sm font-medium text-amber-400 mb-1">wastedRenders</div>
-            <div className="text-zinc-400 text-xs">Renders with no actual DOM changes</div>
+            <div className="text-zinc-400 text-xs">Re-renders with props identical to the previous render. Detected for <code>withScope</code> components; stays 0 with <code>useScope</code> alone</div>
           </div>
         </div>
       </section>
@@ -137,14 +146,15 @@ function MyComponent({ data }) {
         <p className="text-zinc-400 mb-6">Enable the visual dashboard for real-time monitoring:</p>
 
         <div className="gradient-border p-4 bg-black/40 mb-6">
-          <pre className="text-sm overflow-x-auto"><code className="language-tsx">{`import { ReactScopeProvider, createDashboardUIPlugin } from '@oxog/reactscope'
+          <pre className="text-sm overflow-x-auto"><code className="language-tsx">{`import { ReactScopeProvider, createDashboardUIPlugin, type DashboardUIPlugin } from '@oxog/reactscope'
 
 function App() {
   return (
     <ReactScopeProvider
       plugins={[createDashboardUIPlugin()]}
       onReady={(kernel) => {
-        kernel.getPlugin('dashboard-ui')?.api.show()
+        // Open with Ctrl+Shift+R or programmatically
+        kernel.getPlugin<DashboardUIPlugin>('dashboard-ui')?.api.show()
       }}
     >
       <YourApp />
@@ -162,7 +172,7 @@ function App() {
           <div>
             <div className="font-medium mb-1">Keyboard Shortcut</div>
             <p className="text-zinc-400 text-sm">
-              Press <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">Ctrl</kbd> + <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">Shift</kbd> + <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">R</kbd> to toggle the dashboard
+              Press <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">Ctrl</kbd> + <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">Shift</kbd> + <kbd className="bg-zinc-800 px-2 py-0.5 rounded text-xs border border-zinc-700">R</kbd> to toggle the dashboard (change it with <code>createDashboardUIPlugin({'{'} shortcut: '...' {'}'})</code>)
             </p>
           </div>
         </div>
