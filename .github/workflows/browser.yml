@@ -1,0 +1,36 @@
+# Repo-owned: real-browser tests (tests/browser, vitest.config.browser.mts) for
+# what the happy-dom suite in `npm run check` cannot show: React's development
+# build timing real renders, the dashboard's shadow DOM with trusted input,
+# timers/listeners/observers released on unmount and the JSON export download.
+# Not part of `npm run check`, so the managed ci.yml does not run them.
+name: Browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

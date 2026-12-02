@@ -15,6 +15,26 @@ interface ProviderState {
   plugins: Plugin[]
 }
 
+/**
+ * Kernels of the mounted providers, oldest first. When the provider whose kernel
+ * is global unmounts, the newest provider still mounted becomes global again.
+ */
+const mountedKernels: Kernel[] = []
+
+function removeMounted(kernel: Kernel): void {
+  const index = mountedKernels.lastIndexOf(kernel)
+  if (index !== -1) mountedKernels.splice(index, 1)
+}
+
+/** The newest mounted provider's kernel that was not destroyed (`resetGlobalKernel()`). */
+function newestMounted(): Kernel | null {
+  for (let i = mountedKernels.length - 1; i >= 0; i--) {
+    const kernel = mountedKernels[i]! as Kernel & { isDestroyed?: () => boolean }
+    if (!kernel.isDestroyed?.()) return kernel
+  }
+  return null
+}
+
 function registerAll(kernel: Kernel, plugins: Plugin[]): void {
   for (const plugin of plugins) {
     if (kernel.getPlugin(plugin.name) !== plugin) {
@@ -26,7 +46,8 @@ function registerAll(kernel: Kernel, plugins: Plugin[]): void {
 /**
  * ReactScopeProvider component.
  * Creates a kernel with the core plugins plus `plugins`, provides it to the tree
- * and makes it the global kernel (`getKernel()`) while mounted.
+ * and makes it the global kernel (`getKernel()`) while mounted. When it unmounts,
+ * the most recently mounted provider that is still mounted becomes global again.
  *
  * Plugins are installed before the children commit, so no event is missed, and
  * uninstalled when the provider unmounts (removing the dashboard overlay, stopping
@@ -74,6 +95,8 @@ export function ReactScopeProvider({
     teardownRef.current = null
     const all = [...state.plugins, ...(userPluginsRef.current ?? [])]
     registerAll(kernel, all)
+    removeMounted(kernel)
+    mountedKernels.push(kernel)
     setGlobalKernel(kernel)
 
     return () => {
@@ -85,8 +108,9 @@ export function ReactScopeProvider({
             kernel.unregister(plugin.name)
           }
         }
+        removeMounted(kernel)
         if (getGlobalKernelIfSet() === kernel) {
-          setGlobalKernel(null)
+          setGlobalKernel(newestMounted())
         }
       }
       teardownRef.current = teardown

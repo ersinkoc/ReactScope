@@ -124,7 +124,9 @@ The provider registers the core plugins (`render-tracker`, `props-differ`,
 `wasted-render-detector`, `lifecycle-tracker`) plus `plugins`, which is read once on
 mount. Plugins are uninstalled when the provider unmounts (the dashboard overlay is
 removed, timers and observers stop). While mounted, its kernel is the global kernel
-returned by `getKernel()`.
+returned by `getKernel()`. With several providers mounted (e.g. in separate React
+roots), the most recently mounted one is global; when it unmounts, the newest
+provider still mounted takes over.
 
 ### Hooks
 

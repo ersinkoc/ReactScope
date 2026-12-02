@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["vitest/globals", "node", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests"],
+  "include": ["src", "tests", "vitest.config.browser.mts"],
   "exclude": ["node_modules", "dist", "tests/package"]
 }

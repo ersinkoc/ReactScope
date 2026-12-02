@@ -14,6 +14,7 @@ import {
   createNetworkCorrelatorPlugin,
   createKernel,
   exportMetrics,
+  getKernel,
   resetGlobalKernel,
 } from '../../src'
 import type { Kernel } from '../../src'
@@ -60,6 +61,35 @@ describe('regression: provider lifecycle', () => {
     await tick()
     expect(uninstall).toHaveBeenCalled()
     expect(document.getElementById('reactscope-dashboard-host')).toBeNull()
+  })
+  it('hands the global kernel back to a provider that is still mounted', async () => {
+    const a = captureKernel()
+    const b = captureKernel()
+    const first = render(
+      <StrictMode>
+        <ReactScopeProvider>
+          <a.Grab />
+        </ReactScopeProvider>
+      </StrictMode>
+    )
+    const second = render(
+      <StrictMode>
+        <ReactScopeProvider>
+          <b.Grab />
+        </ReactScopeProvider>
+      </StrictMode>
+    )
+    await tick()
+    expect(getKernel()).toBe(b.ref.current)
+
+    second.unmount()
+    await tick()
+    expect(getKernel()).toBe(a.ref.current)
+
+    first.unmount()
+    await tick()
+    expect(getKernel()).not.toBe(a.ref.current)
+    expect(getKernel()).not.toBe(b.ref.current)
   })
 })
 

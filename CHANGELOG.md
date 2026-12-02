@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Several providers**: when the provider whose kernel was global
+  (`getKernel()`, `exportMetrics()`, `getMetrics()`) unmounted while another
+  `ReactScopeProvider` (e.g. in a second React root) was still mounted, the
+  global kernel was cleared, so `getKernel()` created a new, empty kernel. The
+  most recently mounted provider that is still mounted now becomes global again.
+
+### Added
+
+- Real-browser test suite (`npm run test:browser`, `vitest.config.browser.mts`,
+  `tests/browser`; Vitest browser mode with Playwright's Chromium): React 18's
+  development build in real roots (each commit reported once under StrictMode's
+  double rendering, `useScope` and `<Scope>`/`<Profiler>` durations checked
+  against real render work, wasted renders, Suspense, the component tree,
+  several roots), the dashboard's shadow DOM laid out in the viewport with the
+  keyboard shortcut, trusted drags and resizes, typing in the search box during
+  live re-renders and the `auto` theme, `maxHistorySize` under a storm of 1500
+  commits, metrics subscribers throttled to 100 ms, timers, intervals,
+  listeners and performance observers released on unmount, the JSON export as a
+  real download and the network correlator on real Resource Timing entries. It
+  runs in the `Browser tests` workflow, not in `npm run check`; locally
+  `PW_CHANNEL=chrome npm run test:browser` uses an installed Chrome.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
