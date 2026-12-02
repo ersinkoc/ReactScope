@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- README examples are now tested verbatim (`tests/readme/readme-examples.test.tsx`,
+  with a drift guard). The `useScope` Quick Start types its `data` prop (it did not
+  compile under `strict`), and the Provider reference's `onReady={() => {}}` no
+  longer declares an unused `kernel` parameter.
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed

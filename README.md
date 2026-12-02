@@ -57,7 +57,7 @@ function App() {
 ```tsx
 import { useScope } from '@oxog/reactscope'
 
-function MyComponent({ data }) {
+function MyComponent({ data }: { data: string }) {
   const scope = useScope('MyComponent')
 
   // Access metrics (read live; includes all previously committed renders)
@@ -110,7 +110,7 @@ function App() {
 <ReactScopeProvider
   enabled={true}                    // Enable/disable profiling
   plugins={[customPlugin]}          // Additional plugins
-  onReady={(kernel) => {}}          // Callback when ready
+  onReady={() => {}}                // Callback when ready (receives the kernel)
   options={{
     sampleRate: 1,                  // 0-1, for performance
     maxHistorySize: 1000,           // Limit stored events and unmounted components kept
