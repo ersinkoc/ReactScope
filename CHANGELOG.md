@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Added
 
 - `PluginHooks.onConfigure(options)`: called after `kernel.configure()` with the
@@ -189,6 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - React 17+ support
 - Concurrent Mode compatible
 
+[1.3.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.3.0
 [1.2.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.0.0
