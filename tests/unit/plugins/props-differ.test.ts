@@ -126,10 +126,7 @@ describe('PropsDifferPlugin', () => {
   it('should compare props', () => {
     const plugin = createPropsDifferPlugin()
 
-    const diffs = plugin.api?.compareProps(
-      { name: 'old', count: 1 },
-      { name: 'new', count: 1 }
-    )
+    const diffs = plugin.api?.compareProps({ name: 'old', count: 1 }, { name: 'new', count: 1 })
 
     expect(diffs).toBeDefined()
     expect(diffs?.length).toBe(1)

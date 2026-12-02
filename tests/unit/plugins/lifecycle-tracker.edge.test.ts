@@ -69,12 +69,22 @@ describe('LifecycleTrackerPlugin (real kernel)', () => {
     expect(api.getAverageLifetime('b')).toBe(1000)
     expect(api.getMountCount('b')).toBe(2)
     expect(api.getAllMountCounts().get('b')).toBe(2)
-    expect(api.getLifecycleHistory('b').map((e) => e.type)).toEqual(['mount', 'unmount', 'mount', 'unmount'])
+    expect(api.getLifecycleHistory('b').map((e) => e.type)).toEqual([
+      'mount',
+      'unmount',
+      'mount',
+      'unmount',
+    ])
   })
 
   it('returns a null lifetime for components that are neither mounted nor unmounted', () => {
     const { kernel, api } = setup()
-    kernel.updateMetrics('z', { componentName: 'Z', mountTime: 5, isCurrentlyMounted: false, unmountTime: null })
+    kernel.updateMetrics('z', {
+      componentName: 'Z',
+      mountTime: 5,
+      isCurrentlyMounted: false,
+      unmountTime: null,
+    })
     expect(api.getLifetime('z')).toBeNull()
   })
 

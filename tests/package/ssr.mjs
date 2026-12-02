@@ -33,7 +33,13 @@ const globalBefore = getKernel()
 const html = renderToString(
   React.createElement(
     ReactScopeProvider,
-    { plugins: [createDashboardUIPlugin(), createMemoryTrackerPlugin(), createNetworkCorrelatorPlugin()] },
+    {
+      plugins: [
+        createDashboardUIPlugin(),
+        createMemoryTrackerPlugin(),
+        createNetworkCorrelatorPlugin(),
+      ],
+    },
     React.createElement(
       Scope,
       { name: 'Page' },
@@ -51,7 +57,10 @@ const require = createRequire(import.meta.url)
 const dist = dirname(require.resolve('@oxog/reactscope'))
 const files = readdirSync(dist, { recursive: true }).filter((f) => /\.(c?js)$/.test(f))
 for (const file of files) {
-  assert.ok(!readFileSync(join(dist, file), 'utf8').includes('jsx-runtime'), `${file} imports jsx-runtime`)
+  assert.ok(
+    !readFileSync(join(dist, file), 'utf8').includes('jsx-runtime'),
+    `${file} imports jsx-runtime`
+  )
 }
 
 console.log('ESM SSR smoke ok')

@@ -1,1 +1,5 @@
-export { RenderTrackerPlugin, createRenderTrackerPlugin, type RenderTrackerAPI } from './render-tracker'
+export {
+  RenderTrackerPlugin,
+  createRenderTrackerPlugin,
+  type RenderTrackerAPI,
+} from './render-tracker'

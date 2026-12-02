@@ -164,7 +164,8 @@ export class MetricsStoreImpl implements IMetricsStore {
 
     // Adopt children that were reported before this node.
     for (const childMetrics of this.components.values()) {
-      if (childMetrics.parentId !== componentId || childMetrics.componentId === componentId) continue
+      if (childMetrics.parentId !== componentId || childMetrics.componentId === componentId)
+        continue
       const childNode = findNode(this.tree, childMetrics.componentId)
       if (childNode && !node.children.includes(childNode)) {
         this.attach(node, childNode)

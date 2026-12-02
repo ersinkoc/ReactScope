@@ -89,7 +89,11 @@ export function findNode(tree: ComponentTree, nodeId: string): TreeNode | undefi
 /**
  * Update a node's metrics.
  */
-export function updateNodeMetrics(tree: ComponentTree, nodeId: string, metrics: ComponentMetrics): boolean {
+export function updateNodeMetrics(
+  tree: ComponentTree,
+  nodeId: string,
+  metrics: ComponentMetrics
+): boolean {
   const node = tree.nodeMap.get(nodeId)
   if (!node) {
     return false

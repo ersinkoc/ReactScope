@@ -36,7 +36,10 @@ const propsChange = (id = 'c', name = 'C'): PropsChangeEvent => ({
 })
 
 describe('ConsoleReporterPlugin (edge cases)', () => {
-  let spies: Record<'debug' | 'info' | 'warn' | 'error' | 'groupCollapsed' | 'groupEnd', MockInstance<(...args: any[]) => void>>
+  let spies: Record<
+    'debug' | 'info' | 'warn' | 'error' | 'groupCollapsed' | 'groupEnd',
+    MockInstance<(...args: any[]) => void>
+  >
 
   beforeEach(() => {
     spies = {
@@ -97,12 +100,18 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
     expect(debugMessages).toContain('[ReactScope] C mounted')
     expect(debugMessages).toContain('[ReactScope] C unmounted')
     expect(debugMessages).toContain('[ReactScope] C props changed: a, b')
-    expect(debugMessages.some((m) => String(m).startsWith('[ReactScope] C rendered (update) in'))).toBe(true)
+    expect(
+      debugMessages.some((m) => String(m).startsWith('[ReactScope] C rendered (update) in'))
+    ).toBe(true)
     expect(spies.warn).toHaveBeenCalledTimes(1)
   })
 
   it('uses raw millisecond output when formatOutput is disabled', () => {
-    const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false, formatOutput: false })
+    const plugin = createConsoleReporterPlugin({
+      logLevel: 'debug',
+      includeTimestamp: false,
+      formatOutput: false,
+    })
     plugin.hooks.onRender(render(3))
     expect(spies.debug).toHaveBeenCalledWith('[ReactScope] C rendered (update) in 3ms')
     plugin.api.setFormatOutput(true)
@@ -137,7 +146,11 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
   it('groups events per component and flushes on unmount and uninstall', () => {
     const kernel = createKernel()
     kernel.updateMetrics('c', { componentName: 'Named' })
-    const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false, groupByComponent: true })
+    const plugin = createConsoleReporterPlugin({
+      logLevel: 'debug',
+      includeTimestamp: false,
+      groupByComponent: true,
+    })
     plugin.install(kernel)
     plugin.hooks.onMount(mount())
     plugin.hooks.onRender(render(1))
@@ -158,7 +171,10 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
   it('does not print an empty group', () => {
     const plugin = createConsoleReporterPlugin({ logLevel: 'debug', groupByComponent: false })
     plugin.api.setGroupByComponent(true)
-    ;(plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups.set('empty', [])
+    ;(plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups.set(
+      'empty',
+      []
+    )
     plugin.uninstall()
     expect(spies.groupCollapsed).not.toHaveBeenCalled()
   })
@@ -174,7 +190,13 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
     expect(spies.warn.mock.calls[0]![0]).toContain('Slow rendered (update)')
 
     const grouped = createKernel()
-    grouped.register(createConsoleReporterPlugin({ logLevel: 'warn', includeTimestamp: false, groupByComponent: true }))
+    grouped.register(
+      createConsoleReporterPlugin({
+        logLevel: 'warn',
+        includeTimestamp: false,
+        groupByComponent: true,
+      })
+    )
     grouped.emit(render(5))
     grouped.emit(render(40))
     grouped.emit(unmount())
@@ -185,10 +207,15 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
 
   it('bounds the group buffer of a mounted component by maxHistorySize', () => {
     const kernel = createKernel({ maxHistorySize: 10 })
-    const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false, groupByComponent: true })
+    const plugin = createConsoleReporterPlugin({
+      logLevel: 'debug',
+      includeTimestamp: false,
+      groupByComponent: true,
+    })
     kernel.register(plugin)
     for (let i = 0; i < 500; i++) kernel.emit(render(1))
-    const groups = (plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups
+    const groups = (plugin as unknown as { componentGroups: Map<string, unknown[]> })
+      .componentGroups
     expect(groups.get('c')).toHaveLength(10)
     kernel.emit(unmount())
     expect(spies.debug).toHaveBeenCalledTimes(10)
@@ -204,6 +231,8 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
     plugin.api.pause()
     kernel.emit(unmount())
     expect(spies.groupCollapsed).not.toHaveBeenCalled()
-    expect((plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups.size).toBe(0)
+    expect(
+      (plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups.size
+    ).toBe(0)
   })
 })

@@ -7,7 +7,10 @@ import { shallowEqual } from '../utils/shallow-equal'
  * `isDeepEqual` is true when a changed value is equal one level deep (e.g. a new
  * object or array with the same items) — the typical cause of avoidable renders.
  */
-export function diffProps(prev: Record<string, unknown>, next: Record<string, unknown>): PropsDiff[] {
+export function diffProps(
+  prev: Record<string, unknown>,
+  next: Record<string, unknown>
+): PropsDiff[] {
   const changes: PropsDiff[] = []
   const keys = new Set([...Object.keys(prev), ...Object.keys(next)])
 

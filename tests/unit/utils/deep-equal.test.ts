@@ -63,10 +63,7 @@ describe('deepEqual', () => {
     })
 
     it('should return true for nested objects', () => {
-      expect(deepEqual(
-        { a: { b: { c: 1 } } },
-        { a: { b: { c: 1 } } }
-      )).toBe(true)
+      expect(deepEqual({ a: { b: { c: 1 } } }, { a: { b: { c: 1 } } })).toBe(true)
     })
 
     it('should return false for different objects', () => {
@@ -89,7 +86,18 @@ describe('deepEqual', () => {
     })
 
     it('should return true for nested arrays', () => {
-      expect(deepEqual([[1, 2], [3, 4]], [[1, 2], [3, 4]])).toBe(true)
+      expect(
+        deepEqual(
+          [
+            [1, 2],
+            [3, 4],
+          ],
+          [
+            [1, 2],
+            [3, 4],
+          ]
+        )
+      ).toBe(true)
     })
 
     it('should return false for different arrays', () => {
@@ -129,8 +137,14 @@ describe('deepEqual', () => {
 
   describe('Map', () => {
     it('should return true for same maps', () => {
-      const map1 = new Map([['a', 1], ['b', 2]])
-      const map2 = new Map([['a', 1], ['b', 2]])
+      const map1 = new Map([
+        ['a', 1],
+        ['b', 2],
+      ])
+      const map2 = new Map([
+        ['a', 1],
+        ['b', 2],
+      ])
       expect(deepEqual(map1, map2)).toBe(true)
     })
 

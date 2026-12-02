@@ -29,7 +29,11 @@ describe('SSR', () => {
     })
     const html = renderToString(
       <ReactScopeProvider
-        plugins={[createDashboardUIPlugin(), createMemoryTrackerPlugin(), createNetworkCorrelatorPlugin()]}
+        plugins={[
+          createDashboardUIPlugin(),
+          createMemoryTrackerPlugin(),
+          createNetworkCorrelatorPlugin(),
+        ]}
       >
         <Scope name="S">
           <C />

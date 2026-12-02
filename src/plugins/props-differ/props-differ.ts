@@ -1,4 +1,12 @@
-import type { Kernel, KernelOptions, Plugin, PropsChangeEvent, PropsDiff, PropsSnapshot, PropChangeStats } from '../../types'
+import type {
+  Kernel,
+  KernelOptions,
+  Plugin,
+  PropsChangeEvent,
+  PropsDiff,
+  PropsSnapshot,
+  PropChangeStats,
+} from '../../types'
 import { deepEqual } from '../../utils/deep-equal'
 import { normalizeHistorySize, pruneComponentMap, trimToLimit } from '../../kernel/retention'
 
@@ -132,7 +140,8 @@ export class PropsDifferPlugin implements Plugin {
 
     // Update metrics
     this.kernel.updateMetrics(event.componentId, {
-      propsChangeCount: (this.kernel.getMetrics().get(event.componentId)?.propsChangeCount ?? 0) + 1,
+      propsChangeCount:
+        (this.kernel.getMetrics().get(event.componentId)?.propsChangeCount ?? 0) + 1,
     })
   }
 

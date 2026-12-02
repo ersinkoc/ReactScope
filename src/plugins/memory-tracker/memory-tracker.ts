@@ -115,7 +115,11 @@ export class MemoryTrackerPlugin implements Plugin {
   }
 
   private isMemoryAPIAvailable(): boolean {
-    return typeof performance !== 'undefined' && 'memory' in performance && performance.memory !== undefined
+    return (
+      typeof performance !== 'undefined' &&
+      'memory' in performance &&
+      performance.memory !== undefined
+    )
   }
 
   private getMemorySnapshot(): MemorySnapshot | null {
@@ -147,7 +151,9 @@ export class MemoryTrackerPlugin implements Plugin {
       return this.defaultInterval
     }
     if (intervalMs < MIN_INTERVAL_MS) {
-      console.warn(`[ReactScope] memory-tracker: interval raised from ${intervalMs} ms to ${MIN_INTERVAL_MS} ms`)
+      console.warn(
+        `[ReactScope] memory-tracker: interval raised from ${intervalMs} ms to ${MIN_INTERVAL_MS} ms`
+      )
       return MIN_INTERVAL_MS
     }
     return Math.min(intervalMs, MAX_INTERVAL_MS)

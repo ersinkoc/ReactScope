@@ -66,11 +66,12 @@ describe('withScope HOC', () => {
   })
 
   it('should forward ref if component supports it', () => {
-    const BaseComponent = React.forwardRef<HTMLDivElement, { text: string }>(
-      function BaseComponent({ text }, ref) {
-        return <div ref={ref}>{text}</div>
-      }
-    )
+    const BaseComponent = React.forwardRef<HTMLDivElement, { text: string }>(function BaseComponent(
+      { text },
+      ref
+    ) {
+      return <div ref={ref}>{text}</div>
+    })
 
     const WrappedComponent = withScope(BaseComponent)
 

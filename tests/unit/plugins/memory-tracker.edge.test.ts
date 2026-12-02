@@ -66,16 +66,30 @@ describe('MemoryTrackerPlugin (edge cases)', () => {
     expect(api.getMemoryTrend()).toBe('stable')
     api.clearHistory()
 
-    record(api, Array.from({ length: 10 }, (_, i) => (i < 5 ? 1000 : 2000)))
+    record(
+      api,
+      Array.from({ length: 10 }, (_, i) => (i < 5 ? 1000 : 2000))
+    )
     expect(api.getMemoryTrend()).toBe('increasing')
-    expect(api.getMemoryStats()).toMatchObject({ min: 1000, max: 2000, average: 1500, trend: 'increasing' })
+    expect(api.getMemoryStats()).toMatchObject({
+      min: 1000,
+      max: 2000,
+      average: 1500,
+      trend: 'increasing',
+    })
     api.clearHistory()
 
-    record(api, Array.from({ length: 10 }, (_, i) => (i < 5 ? 2000 : 1000)))
+    record(
+      api,
+      Array.from({ length: 10 }, (_, i) => (i < 5 ? 2000 : 1000))
+    )
     expect(api.getMemoryTrend()).toBe('decreasing')
     api.clearHistory()
 
-    record(api, Array.from({ length: 10 }, () => 1000))
+    record(
+      api,
+      Array.from({ length: 10 }, () => 1000)
+    )
     expect(api.getMemoryTrend()).toBe('stable')
   })
 
@@ -94,25 +108,52 @@ describe('MemoryTrackerPlugin (edge cases)', () => {
 
   it('detects remount, wasted-render and global memory leaks', () => {
     const { kernel, api, plugin } = setup()
-    kernel.updateMetrics('remount', { componentName: 'Remount', isCurrentlyMounted: false, mountCount: 4 })
-    kernel.updateMetrics('mounted', { componentName: 'Mounted', isCurrentlyMounted: true, mountCount: 9 })
+    kernel.updateMetrics('remount', {
+      componentName: 'Remount',
+      isCurrentlyMounted: false,
+      mountCount: 4,
+    })
+    kernel.updateMetrics('mounted', {
+      componentName: 'Mounted',
+      isCurrentlyMounted: true,
+      mountCount: 9,
+    })
     kernel.updateMetrics('few', { componentName: 'Few', isCurrentlyMounted: false, mountCount: 2 })
-    kernel.updateMetrics('wasteful', { componentName: 'Wasteful', isCurrentlyMounted: true, renderCount: 200, wastedRenderCount: 150 })
-    kernel.updateMetrics('busy', { componentName: 'Busy', isCurrentlyMounted: true, renderCount: 200, wastedRenderCount: 10 })
+    kernel.updateMetrics('wasteful', {
+      componentName: 'Wasteful',
+      isCurrentlyMounted: true,
+      renderCount: 200,
+      wastedRenderCount: 150,
+    })
+    kernel.updateMetrics('busy', {
+      componentName: 'Busy',
+      isCurrentlyMounted: true,
+      renderCount: 200,
+      wastedRenderCount: 10,
+    })
 
-    record(api, Array.from({ length: 60 }, (_, i) => (i < 30 ? 1000 : 3000)))
+    record(
+      api,
+      Array.from({ length: 60 }, (_, i) => (i < 30 ? 1000 : 3000))
+    )
     const leaks = api.detectPotentialLeaks()
     expect(leaks.map((l) => l.componentId).sort()).toEqual(['__global__', 'remount', 'wasteful'])
 
     // increasing, but by less than 50% overall
     api.clearHistory()
-    record(api, Array.from({ length: 60 }, (_, i) => (i < 30 ? 1000 : 1140)))
+    record(
+      api,
+      Array.from({ length: 60 }, (_, i) => (i < 30 ? 1000 : 1140))
+    )
     expect(api.getMemoryTrend()).toBe('increasing')
     expect(api.detectPotentialLeaks().some((l) => l.componentId === '__global__')).toBe(false)
 
     // increasing with too few samples for a global leak
     api.clearHistory()
-    record(api, Array.from({ length: 20 }, (_, i) => (i < 10 ? 1000 : 3000)))
+    record(
+      api,
+      Array.from({ length: 20 }, (_, i) => (i < 10 ? 1000 : 3000))
+    )
     expect(api.detectPotentialLeaks().some((l) => l.componentId === '__global__')).toBe(false)
 
     plugin.uninstall()

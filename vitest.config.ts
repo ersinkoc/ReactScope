@@ -10,18 +10,21 @@ export default defineConfig({
     // Keep the vitest 1 default set of faked APIs. Newer vitest also fakes
     // `performance`, which drops the performance.memory mock from tests/setup.ts.
     fakeTimers: {
-      toFake: ['setTimeout', 'clearTimeout', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'Date'],
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'setImmediate',
+        'clearImmediate',
+        'setInterval',
+        'clearInterval',
+        'Date',
+      ],
     },
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: [
-        'scripts/**',
-        'src/**/*.d.ts',
-        'src/**/index.ts',
-        'src/types.ts',
-      ],
+      exclude: ['scripts/**', 'src/**/*.d.ts', 'src/**/index.ts', 'src/types.ts'],
       thresholds: {
         statements: 85,
         branches: 85,

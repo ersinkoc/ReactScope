@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { createKernel } from '../../../src/kernel/kernel'
-import { createDefaultMetrics, createMetricsStore, type MetricsStoreImpl } from '../../../src/kernel/metrics-store'
+import {
+  createDefaultMetrics,
+  createMetricsStore,
+  type MetricsStoreImpl,
+} from '../../../src/kernel/metrics-store'
 import { createRenderTrackerPlugin } from '../../../src/plugins/render-tracker/render-tracker'
 import { createPropsDifferPlugin } from '../../../src/plugins/props-differ/props-differ'
 import type { PropsChangeEvent, RenderEvent } from '../../../src/types'
@@ -45,7 +49,12 @@ describe('RenderTrackerPlugin (real kernel)', () => {
     expect(api.getSlowRenders(25).map((r) => r.duration)).toEqual([30])
     expect(api.getRendersByTimeRange(120, 200).map((r) => r.timestamp)).toEqual([150, 200])
     expect(api.getRendersByTimeRange(300, 400)).toEqual([])
-    expect(api.getAllRenderCounts()).toEqual(new Map([['a', 2], ['b', 1]]))
+    expect(api.getAllRenderCounts()).toEqual(
+      new Map([
+        ['a', 2],
+        ['b', 1],
+      ])
+    )
   })
 
   it('caps render history and falls back to 1000 entries without a kernel option', () => {
@@ -57,7 +66,12 @@ describe('RenderTrackerPlugin (real kernel)', () => {
 
     const other = createRenderTrackerPlugin()
     const real = createKernel()
-    other.install({ ...real, getOptions: () => ({}), getMetrics: () => real.getMetrics(), updateMetrics: real.updateMetrics.bind(real) })
+    other.install({
+      ...real,
+      getOptions: () => ({}),
+      getMetrics: () => real.getMetrics(),
+      updateMetrics: real.updateMetrics.bind(real),
+    })
     other.hooks.onRender(render('z', 1, 1))
     expect(real.getMetrics().get('z')!.renderHistory).toHaveLength(1)
   })
@@ -123,7 +137,11 @@ describe('PropsDifferPlugin (real kernel)', () => {
     const real = createKernel()
     plugin.install({ ...real, getOptions: () => ({}) })
     expect((plugin as unknown as { maxHistorySize: number }).maxHistorySize).toBe(100)
-    expect((plugin as unknown as { getLastChangeTime(id: string, key: string): number }).getLastChangeTime('none', 'x')).toBe(0)
+    expect(
+      (
+        plugin as unknown as { getLastChangeTime(id: string, key: string): number }
+      ).getLastChangeTime('none', 'x')
+    ).toBe(0)
   })
 
   it('compares primitive and object props', () => {
@@ -177,11 +195,18 @@ describe('MetricsStoreImpl (edge cases)', () => {
 
   it('limits and clears the timeline and trims history when the size shrinks', () => {
     const store = createMetricsStore() as MetricsStoreImpl
-    for (let i = 0; i < 5; i++) store.addTimelineEvent({ id: String(i), type: 'render', timestamp: i, data: {} })
+    for (let i = 0; i < 5; i++)
+      store.addTimelineEvent({ id: String(i), type: 'render', timestamp: i, data: {} })
     expect(store.getTimeline(2).map((e) => e.id)).toEqual(['3', '4'])
     expect(store.getTimeline(0)).toHaveLength(5)
     const m = createDefaultMetrics('a', 'A')
-    m.renderHistory = [1, 2, 3, 4].map((t) => ({ timestamp: t, duration: 1, phase: 'update', wasWasted: false, propsChanged: [] }))
+    m.renderHistory = [1, 2, 3, 4].map((t) => ({
+      timestamp: t,
+      duration: 1,
+      phase: 'update',
+      wasWasted: false,
+      propsChanged: [],
+    }))
     store.set('a', m)
     store.setMaxHistorySize(3)
     expect(store.getTimeline()).toHaveLength(3)
@@ -196,7 +221,12 @@ describe('MetricsStoreImpl (edge cases)', () => {
     const store = createMetricsStore() as MetricsStoreImpl
     store.updateTree('p', 'P', null)
     store.updateTree('c', 'C', 'p')
-    expect(store.getTree().nodeMap.get('p')!.children.map((n) => n.id)).toEqual(['c'])
+    expect(
+      store
+        .getTree()
+        .nodeMap.get('p')!
+        .children.map((n) => n.id)
+    ).toEqual(['c'])
     const c = createDefaultMetrics('c', 'C')
     c.parentId = 'p'
     store.set('c', c)

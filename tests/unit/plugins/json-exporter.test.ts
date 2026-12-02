@@ -140,7 +140,9 @@ describe('JSONExporterPlugin', () => {
       URL.createObjectURL = vi.fn(() => 'blob:reactscope')
       URL.revokeObjectURL = revoke
       const connected: boolean[] = []
-      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement
+      ) {
         connected.push(this.isConnected)
       })
       const plugin = createJSONExporterPlugin()

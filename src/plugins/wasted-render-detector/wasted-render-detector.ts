@@ -67,7 +67,8 @@ export class WastedRenderDetectorPlugin implements Plugin {
           componentId,
           componentName: metrics.componentName,
           wastedCount: wasted.length,
-          wastedPercentage: metrics.renderCount > 0 ? (wasted.length / metrics.renderCount) * 100 : 0,
+          wastedPercentage:
+            metrics.renderCount > 0 ? (wasted.length / metrics.renderCount) * 100 : 0,
         })
       }
 

@@ -23,10 +23,16 @@ describe('WastedRenderDetectorPlugin (real kernel)', () => {
     const { kernel, api } = setup()
     api.markAsWasted('ghost', 'props-unchanged')
     // the kernel creates metrics for the unknown id on update
-    expect(api.getWastedRenders('ghost')[0]).toMatchObject({ componentName: 'Unknown', details: '' })
+    expect(api.getWastedRenders('ghost')[0]).toMatchObject({
+      componentName: 'Unknown',
+      details: '',
+    })
 
     kernel.updateMetrics('c', { componentName: 'C', renderCount: 4 })
-    kernel.getMetrics().get('c')!.renderHistory.push({ timestamp: 1, duration: 1, phase: 'update' } as never)
+    kernel
+      .getMetrics()
+      .get('c')!
+      .renderHistory.push({ timestamp: 1, duration: 1, phase: 'update' } as never)
     api.markAsWasted('c', 'props-unchanged', 'same props')
     expect(api.getWastedRenderCount('c')).toBe(1)
     expect(api.getWastedRenderPercentage('c')).toBe(25)
@@ -99,7 +105,9 @@ describe('WastedRenderDetectorPlugin (real kernel)', () => {
       const state = { s: 1 }
       expect(plugin.checkAndMarkWasted('c', { a: 1 }, { a: 1 }, state, state)).toBe(true)
       expect(plugin.checkAndMarkWasted('c', { a: 1 }, { a: 1 }, { s: 1 }, { s: 1 })).toBe(true)
-      expect(api.getWastedRenders('c').at(-1)!.details).toBe('Both props and state are shallow equal')
+      expect(api.getWastedRenders('c').at(-1)!.details).toBe(
+        'Both props and state are shallow equal'
+      )
     })
 
     it('does not mark renders when props or state changed', () => {

@@ -1,5 +1,11 @@
 import { useRef, useCallback, useContext } from 'react'
-import type { UseScopeOptions, ScopeHandle, PropsDiff, RenderEvent, ComponentMetrics } from '../../types'
+import type {
+  UseScopeOptions,
+  ScopeHandle,
+  PropsDiff,
+  RenderEvent,
+  ComponentMetrics,
+} from '../../types'
 import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
 import { ParentScopeContext, useIsomorphicLayoutEffect, useMountTracking, now } from '../internal'

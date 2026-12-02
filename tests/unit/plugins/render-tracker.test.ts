@@ -106,10 +106,13 @@ describe('RenderTrackerPlugin', () => {
     })
 
     // Check updateMetrics was called with render data
-    expect(mockKernel.updateMetrics).toHaveBeenCalledWith('comp-1', expect.objectContaining({
-      renderCount: 1,
-      lastRenderTime: 10,
-    }))
+    expect(mockKernel.updateMetrics).toHaveBeenCalledWith(
+      'comp-1',
+      expect.objectContaining({
+        renderCount: 1,
+        lastRenderTime: 10,
+      })
+    )
   })
 
   it('should get render count from metrics', () => {

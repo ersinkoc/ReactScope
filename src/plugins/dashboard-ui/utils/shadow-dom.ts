@@ -63,10 +63,7 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
 /**
  * Set multiple attributes on an element.
  */
-export function setAttributes(
-  element: HTMLElement,
-  attributes: Record<string, string>
-): void {
+export function setAttributes(element: HTMLElement, attributes: Record<string, string>): void {
   for (const [key, value] of Object.entries(attributes)) {
     element.setAttribute(key, value)
   }

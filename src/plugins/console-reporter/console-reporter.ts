@@ -43,7 +43,9 @@ export class ConsoleReporterPlugin implements Plugin {
   readonly version = '1.0.0'
 
   private kernel: Kernel | null = null
-  private options: Required<Omit<ConsoleReporterOptions, 'filter'>> & { filter: ((event: KernelEvent) => boolean) | null }
+  private options: Required<Omit<ConsoleReporterOptions, 'filter'>> & {
+    filter: ((event: KernelEvent) => boolean) | null
+  }
   private paused = false
   private componentGroups = new Map<string, unknown[]>()
 
@@ -283,6 +285,8 @@ export class ConsoleReporterPlugin implements Plugin {
 /**
  * Create a new console reporter plugin instance.
  */
-export function createConsoleReporterPlugin(options?: ConsoleReporterOptions): ConsoleReporterPlugin {
+export function createConsoleReporterPlugin(
+  options?: ConsoleReporterOptions
+): ConsoleReporterPlugin {
   return new ConsoleReporterPlugin(options)
 }

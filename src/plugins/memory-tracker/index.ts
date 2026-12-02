@@ -1,1 +1,5 @@
-export { MemoryTrackerPlugin, createMemoryTrackerPlugin, type MemoryTrackerAPI } from './memory-tracker'
+export {
+  MemoryTrackerPlugin,
+  createMemoryTrackerPlugin,
+  type MemoryTrackerAPI,
+} from './memory-tracker'

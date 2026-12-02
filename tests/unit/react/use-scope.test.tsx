@@ -75,10 +75,9 @@ describe('useScope', () => {
       <ReactScopeProvider>{children}</ReactScopeProvider>
     )
 
-    const { result, rerender } = renderHook(
-      () => useScope('TestComponent', { onRender }),
-      { wrapper }
-    )
+    const { result, rerender } = renderHook(() => useScope('TestComponent', { onRender }), {
+      wrapper,
+    })
     rerender()
 
     expect(onRender).toHaveBeenCalledTimes(2)

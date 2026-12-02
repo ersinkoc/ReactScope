@@ -32,7 +32,13 @@ import type { ComponentMetrics, ComponentTree, TreeNode } from '../../../src/typ
  * │  └─ a1
  * └─ b
  */
-function buildTree(): { tree: ComponentTree; root: TreeNode; a: TreeNode; a1: TreeNode; b: TreeNode } {
+function buildTree(): {
+  tree: ComponentTree
+  root: TreeNode
+  a: TreeNode
+  a1: TreeNode
+  b: TreeNode
+} {
   const tree = createTree()
   const root = createNode('root', 'Root')
   const a = createNode('a', 'Alpha')

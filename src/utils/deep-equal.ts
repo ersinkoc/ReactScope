@@ -116,7 +116,13 @@ export function deepEqual(a: unknown, b: unknown, seen = new WeakMap<object, unk
     if (!Object.prototype.hasOwnProperty.call(objB, key)) {
       return false
     }
-    if (!deepEqual((objA as Record<string, unknown>)[key], (objB as Record<string, unknown>)[key], seen)) {
+    if (
+      !deepEqual(
+        (objA as Record<string, unknown>)[key],
+        (objB as Record<string, unknown>)[key],
+        seen
+      )
+    ) {
       return false
     }
   }

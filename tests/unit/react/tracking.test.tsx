@@ -16,16 +16,19 @@ function withKernel() {
   return { ref, events, onReady }
 }
 
-const flushMicrotasks = () => act(async () => {
-  await Promise.resolve()
-})
+const flushMicrotasks = () =>
+  act(async () => {
+    await Promise.resolve()
+  })
 
 describe('tracking integrations', () => {
   it('useScope manual trackRender / trackPropsChange', () => {
     const onRender = vi.fn()
     const { ref, onReady } = withKernel()
     const { result } = renderHook(() => useScope('Manual', { onRender }), {
-      wrapper: ({ children }) => <ReactScopeProvider onReady={onReady}>{children}</ReactScopeProvider>,
+      wrapper: ({ children }) => (
+        <ReactScopeProvider onReady={onReady}>{children}</ReactScopeProvider>
+      ),
     })
     act(() => {
       result.current.trackRender(42, 'update')
@@ -62,9 +65,12 @@ describe('tracking integrations', () => {
 
   it('withScope reports changed props with trackProps and nests children', async () => {
     const { ref, events, onReady } = withKernel()
-    const Leaf = withScope(function Leaf({ v }: { v: number }) {
-      return <i>{v}</i>
-    }, { name: 'Leaf', trackProps: true })
+    const Leaf = withScope(
+      function Leaf({ v }: { v: number }) {
+        return <i>{v}</i>
+      },
+      { name: 'Leaf', trackProps: true }
+    )
     let bump: () => void = () => {}
     function App() {
       const [v, setV] = useState(0)
@@ -83,8 +89,12 @@ describe('tracking integrations', () => {
     act(() => bump())
     const change = events.find((e) => e.type === 'props-change')
     expect(change && change.type === 'props-change' && change.changes[0]?.key).toBe('v')
-    const leaf = [...ref.current!.getMetrics().getAll().values()].find((m) => m.componentName === 'Leaf')!
-    const root = [...ref.current!.getMetrics().getAll().values()].find((m) => m.componentName === 'Root')!
+    const leaf = [...ref.current!.getMetrics().getAll().values()].find(
+      (m) => m.componentName === 'Leaf'
+    )!
+    const root = [...ref.current!.getMetrics().getAll().values()].find(
+      (m) => m.componentName === 'Root'
+    )!
     expect(leaf.parentId).toBe(root.componentId)
     expect(leaf.wastedRenderCount).toBe(0)
     expect(ref.current!.getMetrics().getTree().nodeMap.get(leaf.componentId)?.depth).toBe(1)
@@ -108,8 +118,16 @@ describe('tracking integrations', () => {
 
   it('applies option changes to the kernel', () => {
     const { ref, onReady } = withKernel()
-    const { rerender } = render(<ReactScopeProvider onReady={onReady} options={{ maxHistorySize: 10 }}>{null}</ReactScopeProvider>)
-    rerender(<ReactScopeProvider onReady={onReady} options={{ maxHistorySize: 20, sampleRate: 0.5 }}>{null}</ReactScopeProvider>)
+    const { rerender } = render(
+      <ReactScopeProvider onReady={onReady} options={{ maxHistorySize: 10 }}>
+        {null}
+      </ReactScopeProvider>
+    )
+    rerender(
+      <ReactScopeProvider onReady={onReady} options={{ maxHistorySize: 20, sampleRate: 0.5 }}>
+        {null}
+      </ReactScopeProvider>
+    )
     expect(ref.current!.getOptions()).toMatchObject({ maxHistorySize: 20, sampleRate: 0.5 })
   })
 
@@ -119,9 +137,20 @@ describe('tracking integrations', () => {
       useScope('C')
       return null
     }
-    const { rerender } = render(<ReactScopeProvider onReady={onReady}><C /></ReactScopeProvider>)
-    rerender(<ReactScopeProvider onReady={onReady}><C /></ReactScopeProvider>)
-    const updates = ref.current!.getMetrics().getTimeline().filter((e) => e.type === 'metrics-update')
+    const { rerender } = render(
+      <ReactScopeProvider onReady={onReady}>
+        <C />
+      </ReactScopeProvider>
+    )
+    rerender(
+      <ReactScopeProvider onReady={onReady}>
+        <C />
+      </ReactScopeProvider>
+    )
+    const updates = ref
+      .current!.getMetrics()
+      .getTimeline()
+      .filter((e) => e.type === 'metrics-update')
     expect(updates.length).toBeGreaterThan(0)
     for (const entry of updates) {
       expect((entry.data.metrics as Record<string, unknown>).renderHistory).toBeUndefined()

@@ -79,12 +79,7 @@ export type {
 import type { Kernel, MetricsStore, Plugin, PluginHooks } from './types'
 import { getKernel as getGlobalKernel } from './kernel'
 import { JSONExporterPlugin } from './plugins/json-exporter'
-export {
-  createKernel,
-  getKernel,
-  setGlobalKernel,
-  resetGlobalKernel,
-} from './kernel'
+export { createKernel, getKernel, setGlobalKernel, resetGlobalKernel } from './kernel'
 
 // Plugins
 export {

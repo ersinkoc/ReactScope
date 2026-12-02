@@ -17,9 +17,28 @@ function setup(options = {}) {
   return { kernel, dashboard, detector }
 }
 
-function mount(kernel: Kernel, id: string, name: string, parentId: string | null = null, duration = 1) {
-  kernel.emit({ type: 'render', timestamp: Date.now(), componentId: id, componentName: name, duration, phase: 'mount' })
-  kernel.emit({ type: 'mount', timestamp: Date.now(), componentId: id, componentName: name, parentId })
+function mount(
+  kernel: Kernel,
+  id: string,
+  name: string,
+  parentId: string | null = null,
+  duration = 1
+) {
+  kernel.emit({
+    type: 'render',
+    timestamp: Date.now(),
+    componentId: id,
+    componentName: name,
+    duration,
+    phase: 'mount',
+  })
+  kernel.emit({
+    type: 'mount',
+    timestamp: Date.now(),
+    componentId: id,
+    componentName: name,
+    parentId,
+  })
 }
 
 function shadow(): ShadowRoot {
@@ -28,7 +47,8 @@ function shadow(): ShadowRoot {
   return host.shadowRoot
 }
 
-const press = (init: KeyboardEventInit) => document.dispatchEvent(new KeyboardEvent('keydown', init))
+const press = (init: KeyboardEventInit) =>
+  document.dispatchEvent(new KeyboardEvent('keydown', init))
 
 afterEach(() => {
   document.getElementById('reactscope-dashboard-host')?.remove()
@@ -77,10 +97,19 @@ describe('DashboardUIPlugin', () => {
   it('shows details, alerts and handles collapse/expand', () => {
     const { kernel, dashboard, detector } = setup({ theme: 'auto' })
     mount(kernel, 'slow', 'SlowList', null, 40)
-    kernel.emit({ type: 'render', timestamp: Date.now(), componentId: 'slow', componentName: 'SlowList', duration: 40, phase: 'update' })
+    kernel.emit({
+      type: 'render',
+      timestamp: Date.now(),
+      componentId: 'slow',
+      componentName: 'SlowList',
+      duration: 40,
+      phase: 'update',
+    })
     detector.api.markAsWasted('slow', 'props-unchanged')
     dashboard.api.show()
-    expect(document.getElementById('reactscope-dashboard-host')!.getAttribute('data-theme')).toBe('auto')
+    expect(document.getElementById('reactscope-dashboard-host')!.getAttribute('data-theme')).toBe(
+      'auto'
+    )
 
     ;(shadow().querySelector('.tree-node-content') as HTMLElement).click()
     const details = shadow().querySelector('.details-panel')!.textContent
@@ -98,7 +127,9 @@ describe('DashboardUIPlugin', () => {
     expect(dashboard.api.isCollapsed()).toBe(false)
 
     dashboard.api.setTheme('light')
-    expect(document.getElementById('reactscope-dashboard-host')!.getAttribute('data-theme')).toBe('light')
+    expect(document.getElementById('reactscope-dashboard-host')!.getAttribute('data-theme')).toBe(
+      'light'
+    )
     dashboard.api.setPosition('top-left')
     expect((shadow().querySelector('.dashboard') as HTMLElement).style.left).toBe('16px')
 
@@ -138,7 +169,9 @@ describe('DashboardUIPlugin', () => {
     const panel = shadow().querySelector('.dashboard') as HTMLElement
     const header = shadow().querySelector('.dashboard-header') as HTMLElement
 
-    header.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 10, clientY: 10, bubbles: true }))
+    header.dispatchEvent(
+      new MouseEvent('mousedown', { button: 0, clientX: 10, clientY: 10, bubbles: true })
+    )
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 60, clientY: 30 }))
     document.dispatchEvent(new MouseEvent('mouseup'))
     expect(panel.style.left).toMatch(/px$/)
@@ -147,7 +180,9 @@ describe('DashboardUIPlugin', () => {
     const left = panel.style.left
     // buttons in the header do not start a drag
     const button = shadow().querySelector('.dashboard-btn') as HTMLElement
-    button.dispatchEvent(new MouseEvent('mousedown', { button: 0, clientX: 0, clientY: 0, bubbles: true }))
+    button.dispatchEvent(
+      new MouseEvent('mousedown', { button: 0, clientX: 0, clientY: 0, bubbles: true })
+    )
     document.dispatchEvent(new MouseEvent('mousemove', { clientX: 500, clientY: 500 }))
     expect(panel.style.left).toBe(left)
     document.dispatchEvent(new MouseEvent('mouseup'))
@@ -164,7 +199,9 @@ describe('DashboardUIPlugin', () => {
     dashboard.api.show()
     mount(kernel, 'late', 'Late')
     await new Promise((r) => setTimeout(r, 150))
-    expect([...shadow().querySelectorAll('.tree-node-name')].map((n) => n.textContent)).toContain('Late')
+    expect([...shadow().querySelectorAll('.tree-node-name')].map((n) => n.textContent)).toContain(
+      'Late'
+    )
     dashboard.api.focusSearch()
     expect(shadow().activeElement?.classList.contains('search-input')).toBe(true)
     dashboard.api.toggle()

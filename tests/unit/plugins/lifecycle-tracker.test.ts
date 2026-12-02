@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createLifecycleTrackerPlugin } from '../../../src/plugins/lifecycle-tracker/lifecycle-tracker'
-import type { Kernel, MetricsStore, ComponentMetrics, MountEvent, UnmountEvent } from '../../../src/types'
+import type {
+  Kernel,
+  MetricsStore,
+  ComponentMetrics,
+  MountEvent,
+  UnmountEvent,
+} from '../../../src/types'
 
 describe('LifecycleTrackerPlugin', () => {
   let mockKernel: Kernel
@@ -108,9 +114,12 @@ describe('LifecycleTrackerPlugin', () => {
     plugin.hooks?.onMount?.(mountEvent)
 
     // Check that updateMetrics was called with isCurrentlyMounted: true
-    expect(mockKernel.updateMetrics).toHaveBeenCalledWith('comp-1', expect.objectContaining({
-      isCurrentlyMounted: true,
-    }))
+    expect(mockKernel.updateMetrics).toHaveBeenCalledWith(
+      'comp-1',
+      expect.objectContaining({
+        isCurrentlyMounted: true,
+      })
+    )
   })
 
   it('should track unmount events', () => {
@@ -139,9 +148,12 @@ describe('LifecycleTrackerPlugin', () => {
     plugin.hooks?.onUnmount?.(unmountEvent)
 
     // Check that updateMetrics was called with isCurrentlyMounted: false
-    expect(mockKernel.updateMetrics).toHaveBeenCalledWith('comp-1', expect.objectContaining({
-      isCurrentlyMounted: false,
-    }))
+    expect(mockKernel.updateMetrics).toHaveBeenCalledWith(
+      'comp-1',
+      expect.objectContaining({
+        isCurrentlyMounted: false,
+      })
+    )
   })
 
   it('should get mount time from metrics', () => {

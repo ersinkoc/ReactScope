@@ -34,7 +34,11 @@ export function MyComponent({ data }: { data: string }) {
   const kernel = useScopeContext()
   const total: number =
     scope.renderCount + scope.lastRenderTime + scope.averageRenderTime + scope.wastedRenders
-  return <div data-total={total} data-mounted={metrics?.isCurrentlyMounted} data-on={kernel.isEnabled()}>{data}</div>
+  return (
+    <div data-total={total} data-mounted={metrics?.isCurrentlyMounted} data-on={kernel.isEnabled()}>
+      {data}
+    </div>
+  )
 }
 
 export const ProfiledComponent = withScope(MyComponent, {

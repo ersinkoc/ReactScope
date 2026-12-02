@@ -60,7 +60,9 @@ export function withScope<P extends object>(
         const changes = diffProps(prevProps, currentProps)
 
         if (changes.length === 0) {
-          const detector = kernel.getPlugin<Plugin & { api: WastedRenderDetectorAPI }>('wasted-render-detector')
+          const detector = kernel.getPlugin<Plugin & { api: WastedRenderDetectorAPI }>(
+            'wasted-render-detector'
+          )
           detector?.api.markAsWasted(
             componentId,
             'props-unchanged',
@@ -88,7 +90,10 @@ export function withScope<P extends object>(
     return React.createElement(
       ParentScopeContext.Provider,
       { value: componentId },
-      React.createElement(WrappedComponent as React.ComponentType<P & { ref?: unknown }>, { ...(props as P), ref })
+      React.createElement(WrappedComponent as React.ComponentType<P & { ref?: unknown }>, {
+        ...(props as P),
+        ref,
+      })
     )
   })
 

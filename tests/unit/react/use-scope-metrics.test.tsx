@@ -57,7 +57,8 @@ describe('useScopeMetrics', () => {
       )
       const start = renders
       act(() => {
-        for (let i = 0; i < 50; i++) kernel!.updateMetrics('x', { componentName: 'X', renderCount: i })
+        for (let i = 0; i < 50; i++)
+          kernel!.updateMetrics('x', { componentName: 'X', renderCount: i })
       })
       act(() => {
         vi.advanceTimersByTime(SUBSCRIPTION_INTERVAL_MS)

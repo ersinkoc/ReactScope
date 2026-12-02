@@ -55,13 +55,7 @@ export interface TreeNode {
 // ============================================================================
 
 export type KernelEventType =
-  | 'render'
-  | 'mount'
-  | 'unmount'
-  | 'props-change'
-  | 'state-change'
-  | 'metrics-update'
-  | 'error'
+  'render' | 'mount' | 'unmount' | 'props-change' | 'state-change' | 'metrics-update' | 'error'
 
 export interface BaseEvent {
   timestamp: number
@@ -156,10 +150,7 @@ export interface PropChangeStats {
 // Wasted Render Types
 // ============================================================================
 
-export type WastedRenderReason =
-  | 'props-unchanged'
-  | 'state-unchanged'
-  | 'context-unchanged'
+export type WastedRenderReason = 'props-unchanged' | 'state-unchanged' | 'context-unchanged'
 
 export interface WastedRender {
   timestamp: number

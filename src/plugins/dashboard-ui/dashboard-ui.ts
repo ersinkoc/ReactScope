@@ -297,10 +297,9 @@ export class DashboardUIPlugin implements Plugin {
     // Re-rendering replaces the search box; keep the caret where the user is typing.
     const shadow = this.root?.getRootNode() as ShadowRoot | Document | undefined
     const active = shadow?.activeElement as HTMLInputElement | null | undefined
-    const searchFocus =
-      active?.classList?.contains('search-input')
-        ? { start: active.selectionStart, end: active.selectionEnd }
-        : null
+    const searchFocus = active?.classList?.contains('search-input')
+      ? { start: active.selectionStart, end: active.selectionEnd }
+      : null
 
     // Clear existing content, keeping the resize handles
     for (const child of Array.from(dashboard.children)) {
@@ -453,9 +452,7 @@ export class DashboardUIPlugin implements Plugin {
     const query = this.state.searchQuery.toLowerCase()
     const matchesSearch = !query || node.name.toLowerCase().includes(query)
 
-    const hasMatchingChildren = node.children.some((child) =>
-      this.nodeMatchesSearch(child, query)
-    )
+    const hasMatchingChildren = node.children.some((child) => this.nodeMatchesSearch(child, query))
 
     if (!matchesSearch && !hasMatchingChildren) {
       return
@@ -499,7 +496,10 @@ export class DashboardUIPlugin implements Plugin {
       rendersBadge.textContent = String(node.metrics.renderCount)
       metrics.appendChild(rendersBadge)
 
-      const timeBadge = createElement('span', `metric-badge time${node.metrics.averageRenderTime > 16 ? ' slow' : ''}`)
+      const timeBadge = createElement(
+        'span',
+        `metric-badge time${node.metrics.averageRenderTime > 16 ? ' slow' : ''}`
+      )
       timeBadge.textContent = formatDuration(node.metrics.averageRenderTime)
       metrics.appendChild(timeBadge)
 
@@ -612,7 +612,12 @@ export class DashboardUIPlugin implements Plugin {
     infoSection.appendChild(infoTitle)
     infoSection.appendChild(this.createRow('Name', metrics.componentName))
     infoSection.appendChild(this.createRow('ID', metrics.componentId))
-    infoSection.appendChild(this.createRow('Status', metrics.isCurrentlyMounted ? '\uD83D\uDFE2 Mounted' : '\uD83D\uDD34 Unmounted'))
+    infoSection.appendChild(
+      this.createRow(
+        'Status',
+        metrics.isCurrentlyMounted ? '\uD83D\uDFE2 Mounted' : '\uD83D\uDD34 Unmounted'
+      )
+    )
     details.appendChild(infoSection)
 
     const renderSection = createElement('div', 'details-section')
@@ -620,10 +625,14 @@ export class DashboardUIPlugin implements Plugin {
     renderTitle.textContent = 'Renders'
     renderSection.appendChild(renderTitle)
     renderSection.appendChild(this.createRow('Count', metrics.renderCount.toString()))
-    renderSection.appendChild(this.createRow('Average Time', formatDuration(metrics.averageRenderTime)))
+    renderSection.appendChild(
+      this.createRow('Average Time', formatDuration(metrics.averageRenderTime))
+    )
     renderSection.appendChild(this.createRow('Total Time', formatDuration(metrics.totalRenderTime)))
     renderSection.appendChild(this.createRow('Last Render', formatDuration(metrics.lastRenderTime)))
-    renderSection.appendChild(this.createRow('Wasted Renders', metrics.wastedRenderCount.toString()))
+    renderSection.appendChild(
+      this.createRow('Wasted Renders', metrics.wastedRenderCount.toString())
+    )
     details.appendChild(renderSection)
 
     const lifecycleSection = createElement('div', 'details-section')
@@ -631,7 +640,9 @@ export class DashboardUIPlugin implements Plugin {
     lifecycleTitle.textContent = 'Lifecycle'
     lifecycleSection.appendChild(lifecycleTitle)
     lifecycleSection.appendChild(this.createRow('Mount Count', metrics.mountCount.toString()))
-    lifecycleSection.appendChild(this.createRow('Props Changes', metrics.propsChangeCount.toString()))
+    lifecycleSection.appendChild(
+      this.createRow('Props Changes', metrics.propsChangeCount.toString())
+    )
     details.appendChild(lifecycleSection)
 
     panel.appendChild(details)

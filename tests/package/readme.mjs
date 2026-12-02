@@ -8,7 +8,8 @@ import { pathToFileURL } from 'node:url'
 // happy-dom is a dev dependency of this repo, not of the scratch project the archive
 // is installed into: resolve it from the repo root (OXOG_PACKAGE_ROOT, set by
 // scripts/check-package.mjs).
-if (!process.env.OXOG_PACKAGE_ROOT) throw new Error('OXOG_PACKAGE_ROOT is not set (run through scripts/check-package.mjs)')
+if (!process.env.OXOG_PACKAGE_ROOT)
+  throw new Error('OXOG_PACKAGE_ROOT is not set (run through scripts/check-package.mjs)')
 const fromRoot = createRequire(join(process.env.OXOG_PACKAGE_ROOT, 'package.json'))
 const { Window } = await import(pathToFileURL(fromRoot.resolve('happy-dom')).href)
 
@@ -18,7 +19,11 @@ for (const key of Object.getOwnPropertyNames(window)) {
   Object.defineProperty(globalThis, key, { value: window[key], configurable: true, writable: true })
 }
 for (const key of ['window', 'document', 'navigator', 'Event', 'KeyboardEvent', 'MouseEvent']) {
-  Object.defineProperty(globalThis, key, { value: key === 'window' ? window : window[key], configurable: true, writable: true })
+  Object.defineProperty(globalThis, key, {
+    value: key === 'window' ? window : window[key],
+    configurable: true,
+    writable: true,
+  })
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -61,7 +66,11 @@ function MyComponent({ data }) {
   return h('div', null, data)
 }
 function ExpensiveList({ items }) {
-  return h('ul', null, items.map((i) => h('li', { key: i }, i)))
+  return h(
+    'ul',
+    null,
+    items.map((i) => h('li', { key: i }, i))
+  )
 }
 function Base({ text }) {
   return h('p', null, text)
@@ -116,7 +125,8 @@ assert.equal(container.querySelector('div').textContent, 'c')
 
 const kernel = getKernel()
 assert.equal(getMetrics(), kernel.getMetrics())
-const byName = (name) => [...kernel.getMetrics().getAll().values()].find((m) => m.componentName === name)
+const byName = (name) =>
+  [...kernel.getMetrics().getAll().values()].find((m) => m.componentName === name)
 
 const my = byName('MyComponent')
 assert.equal(my.renderCount, 3, 'MyComponent: 1 mount + 2 updates')

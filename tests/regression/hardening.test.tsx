@@ -1,4 +1,4 @@
-import type React from 'react';
+import type React from 'react'
 import { StrictMode, useState } from 'react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, act, fireEvent } from '@testing-library/react'
@@ -18,9 +18,10 @@ import {
 } from '../../src'
 import type { Kernel } from '../../src'
 
-const tick = () => act(async () => {
-  await new Promise((r) => setTimeout(r, 5))
-})
+const tick = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 5))
+  })
 
 afterEach(() => {
   resetGlobalKernel()
@@ -47,7 +48,10 @@ describe('regression: provider lifecycle', () => {
     const dashboard = createDashboardUIPlugin()
     const uninstall = vi.spyOn(dashboard, 'uninstall')
     const { unmount } = render(
-      <ReactScopeProvider plugins={[dashboard]} onReady={(k) => (k.getPlugin('dashboard-ui')?.api as { show(): void }).show()}>
+      <ReactScopeProvider
+        plugins={[dashboard]}
+        onReady={(k) => (k.getPlugin('dashboard-ui')?.api as { show(): void }).show()}
+      >
         <div />
       </ReactScopeProvider>
     )
@@ -64,8 +68,13 @@ describe('regression: StrictMode', () => {
     const dashboard = createDashboardUIPlugin()
     render(
       <StrictMode>
-        <ReactScopeProvider plugins={[dashboard]} onReady={(k) => (k.getPlugin('dashboard-ui')?.api as { show(): void }).show()}>
-          <Scope name="App"><span /></Scope>
+        <ReactScopeProvider
+          plugins={[dashboard]}
+          onReady={(k) => (k.getPlugin('dashboard-ui')?.api as { show(): void }).show()}
+        >
+          <Scope name="App">
+            <span />
+          </Scope>
         </ReactScopeProvider>
       </StrictMode>
     )
@@ -80,9 +89,12 @@ describe('regression: StrictMode', () => {
 
   it('keeps Scope and withScope components mounted (no phantom unmount)', async () => {
     const { ref, Grab } = captureKernel()
-    const Wrapped = withScope(function Inner() {
-      return <span>inner</span>
-    }, { name: 'Wrapped' })
+    const Wrapped = withScope(
+      function Inner() {
+        return <span>inner</span>
+      },
+      { name: 'Wrapped' }
+    )
     render(
       <StrictMode>
         <ReactScopeProvider>
@@ -176,9 +188,12 @@ describe('regression: useScope', () => {
 describe('regression: wasted render detection', () => {
   it('detects re-renders of a withScope component whose props did not change', async () => {
     const { ref, Grab } = captureKernel()
-    const Child = withScope(function Child({ label }: { label: string }) {
-      return <span>{label}</span>
-    }, { name: 'Child' })
+    const Child = withScope(
+      function Child({ label }: { label: string }) {
+        return <span>{label}</span>
+      },
+      { name: 'Child' }
+    )
     let bump: () => void = () => {}
     function Parent() {
       const [n, setN] = useState(0)
@@ -198,7 +213,9 @@ describe('regression: wasted render detection', () => {
     act(() => bump())
     act(() => bump())
     await tick()
-    const child = [...ref.current!.getMetrics().getAll().values()].find((m) => m.componentName === 'Child')
+    const child = [...ref.current!.getMetrics().getAll().values()].find(
+      (m) => m.componentName === 'Child'
+    )
     expect(child?.wastedRenderCount).toBe(2)
   })
 })
@@ -206,11 +223,7 @@ describe('regression: wasted render detection', () => {
 describe('regression: dashboard', () => {
   function showDashboard(children: React.ReactNode, options = {}) {
     const dashboard = createDashboardUIPlugin(options)
-    const utils = render(
-      <ReactScopeProvider plugins={[dashboard]}>
-        {children}
-      </ReactScopeProvider>
-    )
+    const utils = render(<ReactScopeProvider plugins={[dashboard]}>{children}</ReactScopeProvider>)
     act(() => {
       dashboard.api.show()
     })
@@ -220,8 +233,12 @@ describe('regression: dashboard', () => {
   it('shows every top-level tracked component in the tree', async () => {
     showDashboard(
       <>
-        <Scope name="First"><span /></Scope>
-        <Scope name="Second"><span /></Scope>
+        <Scope name="First">
+          <span />
+        </Scope>
+        <Scope name="Second">
+          <span />
+        </Scope>
       </>
     )
     await tick()
@@ -234,12 +251,16 @@ describe('regression: dashboard', () => {
   it('nests Scope children under their parent Scope', async () => {
     showDashboard(
       <Scope name="Parent">
-        <Scope name="Kid"><span /></Scope>
+        <Scope name="Kid">
+          <span />
+        </Scope>
       </Scope>
     )
     await tick()
     const root = dashboardRoot()
-    const kid = [...root.querySelectorAll('.tree-node-children .tree-node-name')].map((n) => n.textContent)
+    const kid = [...root.querySelectorAll('.tree-node-children .tree-node-name')].map(
+      (n) => n.textContent
+    )
     expect(kid).toContain('Kid')
   })
 
@@ -279,9 +300,12 @@ describe('regression: dashboard', () => {
 describe('regression: JSON export', () => {
   it('exports when props contain React elements / circular values', async () => {
     const exporter = createJSONExporterPlugin()
-    const Child = withScope(function Child(props: { node: React.ReactNode; cyc: unknown }) {
-      return <div>{props.node}</div>
-    }, { name: 'Child', trackProps: true })
+    const Child = withScope(
+      function Child(props: { node: React.ReactNode; cyc: unknown }) {
+        return <div>{props.node}</div>
+      },
+      { name: 'Child', trackProps: true }
+    )
     let bump: () => void = () => {}
     function Parent() {
       const [n, setN] = useState(0)
@@ -312,7 +336,11 @@ describe('regression: JSON export', () => {
           componentName: 'A',
           renderCount: i + 1,
           renderHistory: Array.from({ length: i + 1 }, (_, j) => ({
-            timestamp: j, duration: 1, phase: 'update' as const, wasWasted: false, propsChanged: [],
+            timestamp: j,
+            duration: 1,
+            phase: 'update' as const,
+            wasWasted: false,
+            propsChanged: [],
           })),
         })
       }
@@ -357,7 +385,15 @@ describe('regression: network correlator', () => {
       plugin.api.startCapturing()
       const end = performance.now()
       observers[0]!({
-        getEntries: () => [{ entryType: 'resource', name: 'https://api.test/x', startTime: end - 50, responseEnd: end, transferSize: 10 }],
+        getEntries: () => [
+          {
+            entryType: 'resource',
+            name: 'https://api.test/x',
+            startTime: end - 50,
+            responseEnd: end,
+            transferSize: 10,
+          },
+        ],
       })
       kernel.emit({
         type: 'render',

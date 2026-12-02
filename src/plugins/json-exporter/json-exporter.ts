@@ -121,7 +121,9 @@ export class JSONExporterPlugin implements Plugin {
     return {
       id: node.id,
       name: node.name,
-      children: node.children.map((child) => this.serializeTree(child)).filter(Boolean) as SerializableTreeNode[],
+      children: node.children
+        .map((child) => this.serializeTree(child))
+        .filter(Boolean) as SerializableTreeNode[],
       depth: node.depth,
     }
   }

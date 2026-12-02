@@ -163,10 +163,7 @@ export class TimelineRecorderPlugin implements Plugin {
       }
     }
 
-    const duration =
-      this.startTime !== null
-        ? (this.endTime ?? Date.now()) - this.startTime
-        : 0
+    const duration = this.startTime !== null ? (this.endTime ?? Date.now()) - this.startTime : 0
 
     return {
       events: [...this.events],

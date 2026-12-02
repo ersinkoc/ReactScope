@@ -20,7 +20,11 @@ describe('retention', () => {
   it('prunes entries of components the store no longer has', () => {
     const kernel = createKernel({ maxHistorySize: 2 })
     kernel.updateMetrics('kept', { componentName: 'Kept' })
-    const map = new Map<string, unknown>([['gone-1', 1], ['kept', 2], ['gone-2', 3]])
+    const map = new Map<string, unknown>([
+      ['gone-1', 1],
+      ['kept', 2],
+      ['gone-2', 3],
+    ])
     pruneComponentMap(map, kernel)
     expect([...map.keys()]).toEqual(['kept', 'gone-2'])
     pruneComponentMap(map, null)
@@ -50,7 +54,14 @@ describe('retention', () => {
       const kernel = createKernel({ maxHistorySize: size })
       kernel.register(createRenderTrackerPlugin())
       for (let i = 0; i < 1500; i++) {
-        kernel.emit({ type: 'render', timestamp: i, componentId: 'c', componentName: 'C', duration: 1, phase: 'update' })
+        kernel.emit({
+          type: 'render',
+          timestamp: i,
+          componentId: 'c',
+          componentName: 'C',
+          duration: 1,
+          phase: 'update',
+        })
       }
       expect(kernel.getOptions().maxHistorySize).toBe(1000)
       expect(kernel.getMetrics().getTimeline()).toHaveLength(1000)
@@ -62,7 +73,8 @@ describe('retention', () => {
     expect(configured.getOptions().maxHistorySize).toBe(1000)
 
     const store = createMetricsStore(0)
-    for (let i = 0; i < 1500; i++) store.addTimelineEvent({ id: String(i), type: 'render', timestamp: i, data: {} })
+    for (let i = 0; i < 1500; i++)
+      store.addTimelineEvent({ id: String(i), type: 'render', timestamp: i, data: {} })
     expect(store.getTimeline()).toHaveLength(1000)
   })
 
@@ -74,13 +86,25 @@ describe('retention', () => {
     const props = createPropsDifferPlugin()
     const wasted = createWastedRenderDetectorPlugin()
     const lifecycle = createLifecycleTrackerPlugin()
-    for (const plugin of [timeline, memory, network, props, wasted, lifecycle]) kernel.register(plugin)
+    for (const plugin of [timeline, memory, network, props, wasted, lifecycle])
+      kernel.register(plugin)
     timeline.api.startRecording()
     const fill = (count: number) => {
       for (let i = 0; i < count; i++) {
-        kernel.emit({ type: 'mount', timestamp: i, componentId: 'c', componentName: 'C', parentId: null })
+        kernel.emit({
+          type: 'mount',
+          timestamp: i,
+          componentId: 'c',
+          componentName: 'C',
+          parentId: null,
+        })
         ;(memory as unknown as { recordSnapshot(): void }).recordSnapshot()
-        ;(network as unknown as { recordRequest(e: unknown): void }).recordRequest({ name: `https://x/${i}`, startTime: 0, responseEnd: 1, transferSize: 0 })
+        ;(network as unknown as { recordRequest(e: unknown): void }).recordRequest({
+          name: `https://x/${i}`,
+          startTime: 0,
+          responseEnd: 1,
+          transferSize: 0,
+        })
         props.recordSnapshot('c', { i })
         wasted.api.markAsWasted('c', 'props-unchanged')
       }

@@ -7,8 +7,19 @@ type Internals = {
   recordRequest(entry: Partial<PerformanceResourceTiming> & { responseStatus?: number }): void
 }
 
-const entry = (name: string, startTime: number, responseEnd: number, extra: Record<string, unknown> = {}) =>
-  ({ name, startTime, responseEnd, transferSize: 0, ...extra }) as Partial<PerformanceResourceTiming>
+const entry = (
+  name: string,
+  startTime: number,
+  responseEnd: number,
+  extra: Record<string, unknown> = {}
+) =>
+  ({
+    name,
+    startTime,
+    responseEnd,
+    transferSize: 0,
+    ...extra,
+  }) as Partial<PerformanceResourceTiming>
 
 /** A render whose Date.now()-based timestamp maps to the given performance time. */
 const renderAt = (id: string, perfTime: number): RenderEvent => ({
@@ -32,13 +43,18 @@ describe('NetworkCorrelatorPlugin (edge cases)', () => {
     api.startCapturing()
     api.startCapturing()
     plugin.hooks.onRender(renderAt('early', 1050))
-    internals.recordRequest(entry('https://x.test/a', 1000, 1040, { responseStatus: 201, transferSize: 10 }))
+    internals.recordRequest(
+      entry('https://x.test/a', 1000, 1040, { responseStatus: 201, transferSize: 10 })
+    )
     plugin.hooks.onRender(renderAt('late', 1060))
     plugin.hooks.onRender(renderAt('far', 5000))
 
     const [request] = api.getAllRequests()
     expect(request).toMatchObject({ status: 201, size: 10, method: 'GET' })
-    expect(api.getRendersForRequest(request!.id).map((r) => r.componentId)).toEqual(['early', 'late'])
+    expect(api.getRendersForRequest(request!.id).map((r) => r.componentId)).toEqual([
+      'early',
+      'late',
+    ])
     expect(api.getRendersForRequest('missing')).toEqual([])
     expect(api.getRequestsForComponent('late')).toHaveLength(1)
     expect(api.getRequestsForComponent('far')).toEqual([])
@@ -55,7 +71,11 @@ describe('NetworkCorrelatorPlugin (edge cases)', () => {
 
   it('skips data and extension urls and computes request stats', () => {
     const { api, internals } = setup()
-    expect(api.getRequestStats()).toEqual({ totalRequests: 0, averageTime: 0, slowestRequest: null })
+    expect(api.getRequestStats()).toEqual({
+      totalRequests: 0,
+      averageTime: 0,
+      slowestRequest: null,
+    })
     internals.recordRequest(entry('data:image/png;base64,AAA', 0, 1))
     internals.recordRequest(entry('chrome-extension://abc/x.js', 0, 1))
     internals.recordRequest(entry('https://x.test/1', 0, 10))

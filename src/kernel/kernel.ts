@@ -94,20 +94,29 @@ export class KernelImpl implements IKernel {
                 plugin.hooks.onUnmount?.(event as Extract<KernelEvent, { type: 'unmount' }>)
                 break
               case 'props-change':
-                plugin.hooks.onPropsChange?.(event as Extract<KernelEvent, { type: 'props-change' }>)
+                plugin.hooks.onPropsChange?.(
+                  event as Extract<KernelEvent, { type: 'props-change' }>
+                )
                 break
               case 'state-change':
-                plugin.hooks.onStateChange?.(event as Extract<KernelEvent, { type: 'state-change' }>)
+                plugin.hooks.onStateChange?.(
+                  event as Extract<KernelEvent, { type: 'state-change' }>
+                )
                 break
               case 'metrics-update':
-                plugin.hooks.onMetricsUpdate?.(event as Extract<KernelEvent, { type: 'metrics-update' }>)
+                plugin.hooks.onMetricsUpdate?.(
+                  event as Extract<KernelEvent, { type: 'metrics-update' }>
+                )
                 break
               case 'error':
                 plugin.hooks.onError?.(event as Extract<KernelEvent, { type: 'error' }>)
                 break
             }
           } catch (error) {
-            console.error(`[ReactScope] Error in plugin "${plugin.name}" hook for "${eventType}":`, error)
+            console.error(
+              `[ReactScope] Error in plugin "${plugin.name}" hook for "${eventType}":`,
+              error
+            )
           }
         }
 
