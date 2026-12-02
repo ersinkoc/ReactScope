@@ -10,6 +10,7 @@ import { createEventBus, type EventBusImpl } from './event-bus'
 import { createMetricsStore, createDefaultMetrics, type MetricsStoreImpl } from './metrics-store'
 import { createPluginRegistry, type PluginRegistryImpl } from './plugin-registry'
 import { uid } from '../utils/uid'
+import { normalizeHistorySize } from './retention'
 
 const DEFAULT_OPTIONS: Required<KernelOptions> = {
   enabled: true,
@@ -44,6 +45,7 @@ export class KernelImpl implements IKernel {
 
   constructor(options: KernelOptions = {}) {
     this.options = { ...DEFAULT_OPTIONS, ...options }
+    this.options.maxHistorySize = normalizeHistorySize(this.options.maxHistorySize)
     this.eventBus = createEventBus() as EventBusImpl
     this.metricsStore = createMetricsStore(this.options.maxHistorySize) as MetricsStoreImpl
     this.pluginRegistry = createPluginRegistry() as PluginRegistryImpl
@@ -248,9 +250,19 @@ export class KernelImpl implements IKernel {
    */
   configure(options: KernelOptions): void {
     this.options = { ...this.options, ...options }
+    this.options.maxHistorySize = normalizeHistorySize(this.options.maxHistorySize)
 
     if (options.maxHistorySize !== undefined) {
-      this.metricsStore.setMaxHistorySize(options.maxHistorySize)
+      this.metricsStore.setMaxHistorySize(this.options.maxHistorySize)
+    }
+
+    // Let plugins follow the new options (e.g. resize their history buffers).
+    for (const plugin of this.pluginRegistry.getAll()) {
+      try {
+        plugin.hooks?.onConfigure?.(this.getOptions())
+      } catch (error) {
+        console.error(`[ReactScope] Error in plugin "${plugin.name}" hook for "configure":`, error)
+      }
     }
   }
 

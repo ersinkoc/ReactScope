@@ -1,11 +1,12 @@
 import type {
   Kernel,
+  KernelOptions,
   Plugin,
   MountEvent,
   UnmountEvent,
   LifecycleEvent,
 } from '../../types'
-import { retentionLimit } from '../../kernel/retention'
+import { normalizeHistorySize, retentionLimit, trimToLimit } from '../../kernel/retention'
 
 export interface LifecycleTrackerAPI {
   [key: string]: unknown
@@ -122,6 +123,15 @@ export class LifecycleTrackerPlugin implements Plugin {
   }
 
   readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxHistorySize = normalizeHistorySize(options.maxHistorySize)
+      for (const history of this.lifecycleHistory.values()) {
+        history.events = trimToLimit(history.events, this.maxHistorySize)
+        history.lifetimes = trimToLimit(history.lifetimes, this.maxHistorySize)
+      }
+      this.evictUnmounted(null)
+    },
+
     onMount: (event: MountEvent) => {
       this.trackMount(event)
     },
@@ -206,10 +216,12 @@ export class LifecycleTrackerPlugin implements Plugin {
    * Keep metrics of at most `maxHistorySize` unmounted components, so apps that
    * keep mounting new component instances (lists, routes) do not grow without bound.
    */
-  private evictUnmounted(componentId: string): void {
+  private evictUnmounted(componentId: string | null): void {
     if (!this.kernel) return
-    this.unmounted.delete(componentId)
-    this.unmounted.add(componentId)
+    if (componentId !== null) {
+      this.unmounted.delete(componentId)
+      this.unmounted.add(componentId)
+    }
 
     const limit = retentionLimit(this.kernel)
     const store = this.kernel.getMetrics()

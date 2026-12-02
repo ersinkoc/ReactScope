@@ -78,7 +78,7 @@ describe('WastedRenderDetectorPlugin', () => {
 
     // A render without props information may be caused by state or context
     // changes, so the detector only records renders it is told about.
-    expect((plugin as Plugin).hooks).toBeUndefined()
+    expect((plugin as Plugin).hooks?.onRender).toBeUndefined()
     expect(plugin.api.getWastedRenders('comp-1')).toEqual([])
   })
 

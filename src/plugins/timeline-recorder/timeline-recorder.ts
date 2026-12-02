@@ -2,11 +2,13 @@ import type {
   Kernel,
   Plugin,
   KernelEvent,
+  KernelOptions,
   TimestampedEvent,
   TimelineRecording,
 } from '../../types'
 import { uid } from '../../utils/uid'
 import { safeStringify } from '../../utils/serialize'
+import { normalizeHistorySize, trimToLimit } from '../../kernel/retention'
 
 export interface TimelineRecorderAPI {
   [key: string]: unknown
@@ -82,6 +84,11 @@ export class TimelineRecorderPlugin implements Plugin {
   }
 
   readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxEvents = normalizeHistorySize(options.maxHistorySize)
+      this.events = trimToLimit(this.events, this.maxEvents)
+    },
+
     onRender: (event: KernelEvent) => {
       this.recordEvent(event)
     },

@@ -190,12 +190,20 @@ export class JSONExporterPlugin implements Plugin {
 
     const name = filename ?? `reactscope-export-${Date.now()}.json`
 
+    // Some browsers (Firefox) only follow a click on a link that is in the
+    // document, and revoking the URL in the same task can cancel the download.
     const link = document.createElement('a')
     link.href = url
     link.download = name
-    link.click()
-
-    URL.revokeObjectURL(url)
+    link.style.display = 'none'
+    const parent = document.body ?? document.documentElement
+    parent.appendChild(link)
+    try {
+      link.click()
+    } finally {
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+    }
   }
 }
 

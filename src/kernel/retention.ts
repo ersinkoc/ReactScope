@@ -5,8 +5,23 @@ import type { Kernel } from '../types'
  * keeps: its `maxHistorySize` option, 1000 by default.
  */
 export function retentionLimit(kernel: Kernel): number {
-  const size = kernel.getOptions().maxHistorySize
-  return typeof size === 'number' && size >= 1 ? Math.floor(size) : 1000
+  return normalizeHistorySize(kernel.getOptions().maxHistorySize)
+}
+
+/**
+ * A usable `maxHistorySize`: a whole number of at least 1. Anything else (0,
+ * negative, NaN, Infinity, undefined) falls back to the default of 1000, so no
+ * history buffer is ever left unbounded.
+ */
+export function normalizeHistorySize(size: unknown): number {
+  return typeof size === 'number' && size >= 1 && Number.isFinite(size) ? Math.floor(size) : 1000
+}
+
+/**
+ * Keep at most the newest `limit` items of `list`.
+ */
+export function trimToLimit<T>(list: T[], limit: number): T[] {
+  return list.length > limit ? list.slice(-limit) : list
 }
 
 /**

@@ -1,6 +1,6 @@
-import type { Kernel, Plugin, PropsChangeEvent, PropsDiff, PropsSnapshot, PropChangeStats } from '../../types'
+import type { Kernel, KernelOptions, Plugin, PropsChangeEvent, PropsDiff, PropsSnapshot, PropChangeStats } from '../../types'
 import { deepEqual } from '../../utils/deep-equal'
-import { pruneComponentMap } from '../../kernel/retention'
+import { normalizeHistorySize, pruneComponentMap, trimToLimit } from '../../kernel/retention'
 
 export interface PropsDifferAPI {
   [key: string]: unknown
@@ -80,6 +80,15 @@ export class PropsDifferPlugin implements Plugin {
   }
 
   readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxHistorySize = normalizeHistorySize(options.maxHistorySize)
+      for (const history of this.propsHistory.values()) {
+        history.changes = trimToLimit(history.changes, this.maxHistorySize)
+        history.snapshots = trimToLimit(history.snapshots, this.maxHistorySize)
+      }
+      pruneComponentMap(this.propsHistory, this.kernel)
+    },
+
     onPropsChange: (event: PropsChangeEvent) => {
       this.recordPropsChange(event)
     },

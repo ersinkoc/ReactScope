@@ -696,7 +696,7 @@ interface MemoryTrackerAPI {
   getMemoryHistory(): MemorySnapshot[];
   getMemoryTrend(): 'increasing' | 'stable' | 'decreasing';
   detectPotentialLeaks(): PotentialLeak[];
-  startMonitoring(intervalMs?: number): void;  // default: 1000ms
+  startMonitoring(intervalMs?: number): void;  // default: 1000ms, minimum 100ms
   stopMonitoring(): void;
   isMonitoring(): boolean;
   getMemoryStats(): MemoryStats;
@@ -950,6 +950,7 @@ interface PluginHooks {
   onStateChange?(event: StateChangeEvent): void;
   onMetricsUpdate?(event: MetricsUpdateEvent): void;
   onError?(event: ErrorEvent): void;
+  onConfigure?(options: KernelOptions): void; // after kernel.configure()
 }
 ```
 

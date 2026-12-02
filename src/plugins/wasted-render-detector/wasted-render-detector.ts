@@ -1,11 +1,12 @@
 import type {
   Kernel,
+  KernelOptions,
   Plugin,
   WastedRender,
   WastedRenderStats,
   WastedRenderReason,
 } from '../../types'
-import { pruneComponentMap } from '../../kernel/retention'
+import { normalizeHistorySize, pruneComponentMap, trimToLimit } from '../../kernel/retention'
 
 export interface WastedRenderDetectorAPI {
   [key: string]: unknown
@@ -83,6 +84,16 @@ export class WastedRenderDetectorPlugin implements Plugin {
 
     markAsWasted: (componentId: string, reason: WastedRenderReason, details?: string) => {
       this.recordWastedRender(componentId, reason, details ?? '')
+    },
+  }
+
+  readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxHistorySize = normalizeHistorySize(options.maxHistorySize)
+      for (const [id, wasted] of this.wastedRenders) {
+        this.wastedRenders.set(id, trimToLimit(wasted, this.maxHistorySize))
+      }
+      pruneComponentMap(this.wastedRenders, this.kernel)
     },
   }
 

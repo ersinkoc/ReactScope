@@ -27,10 +27,10 @@ function setup(options: Parameters<typeof createKernel>[0] = {}) {
 
 function record(api: ReturnType<typeof setup>['api'], sizes: number[]) {
   heap.usedJSHeapSize = sizes[0]!
-  api.startMonitoring(10)
+  api.startMonitoring(100)
   for (const size of sizes.slice(1)) {
     heap.usedJSHeapSize = size
-    vi.advanceTimersByTime(10)
+    vi.advanceTimersByTime(100)
   }
   api.stopMonitoring()
 }
@@ -49,11 +49,11 @@ describe('MemoryTrackerPlugin (edge cases)', () => {
 
   it('ignores repeated start/stop calls and skips snapshots once memory disappears', () => {
     const { api } = setup()
-    api.startMonitoring(10)
-    api.startMonitoring(10)
+    api.startMonitoring(100)
+    api.startMonitoring(100)
     expect(api.getMemoryHistory()).toHaveLength(1)
     Object.defineProperty(performance, 'memory', { value: undefined, configurable: true })
-    vi.advanceTimersByTime(10)
+    vi.advanceTimersByTime(100)
     expect(api.getMemoryHistory()).toHaveLength(1)
     api.stopMonitoring()
     api.stopMonitoring()
@@ -122,5 +122,19 @@ describe('MemoryTrackerPlugin (edge cases)', () => {
   it('handles an empty average', () => {
     const plugin = createMemoryTrackerPlugin()
     expect((plugin as unknown as { average(v: number[]): number }).average([])).toBe(0)
+  })
+
+  it('never polls faster than every 100 ms', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const intervals = vi.spyOn(globalThis, 'setInterval')
+    const delays: unknown[] = []
+    for (const interval of [undefined, 250, 99, 0, -5, Number.NaN, Number.POSITIVE_INFINITY, 3e9]) {
+      const { api } = setup()
+      api.startMonitoring(interval)
+      delays.push(intervals.mock.calls.at(-1)?.[1])
+      api.stopMonitoring()
+    }
+    expect(delays).toEqual([1000, 250, 100, 1000, 1000, 1000, 1000, 2147483647])
+    expect(warn).toHaveBeenCalledTimes(5)
   })
 })

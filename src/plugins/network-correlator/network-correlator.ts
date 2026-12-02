@@ -1,5 +1,6 @@
 import type {
   Kernel,
+  KernelOptions,
   Plugin,
   RenderEvent,
   NetworkRequest,
@@ -7,6 +8,7 @@ import type {
   RequestStats,
 } from '../../types'
 import { uid } from '../../utils/uid'
+import { normalizeHistorySize, trimToLimit } from '../../kernel/retention'
 
 export interface NetworkCorrelatorAPI {
   [key: string]: unknown
@@ -78,6 +80,13 @@ export class NetworkCorrelatorPlugin implements Plugin {
   }
 
   readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxHistorySize = normalizeHistorySize(options.maxHistorySize)
+      this.requests = trimToLimit(this.requests, this.maxHistorySize)
+      this.renderEvents = trimToLimit(this.renderEvents, this.maxHistorySize)
+      this.correlations = trimToLimit(this.correlations, this.maxHistorySize)
+    },
+
     onRender: (event: RenderEvent) => {
       if (this.capturing) {
         this.recordRenderEvent(event)

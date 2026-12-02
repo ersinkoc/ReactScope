@@ -132,4 +132,35 @@ describe('JSONExporterPlugin', () => {
     expect(serializable).toBeDefined()
     expect(Array.isArray(serializable?.components)).toBe(true)
   })
+
+  it('downloads through a link that is in the document and revokes the URL after a tick', () => {
+    vi.useFakeTimers()
+    try {
+      const revoke = vi.fn()
+      URL.createObjectURL = vi.fn(() => 'blob:reactscope')
+      URL.revokeObjectURL = revoke
+      const connected: boolean[] = []
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        connected.push(this.isConnected)
+      })
+      const plugin = createJSONExporterPlugin()
+      plugin.install(mockKernel)
+      plugin.api.downloadJSON('metrics.json')
+      expect(connected).toEqual([true])
+      expect(document.querySelectorAll('a').length).toBe(0)
+      expect(revoke).not.toHaveBeenCalled()
+      vi.runAllTimers()
+      expect(revoke).toHaveBeenCalledWith('blob:reactscope')
+
+      click.mockImplementation(() => {
+        throw new Error('blocked')
+      })
+      expect(() => plugin.api.downloadJSON()).toThrow('blocked')
+      expect(document.querySelectorAll('a').length).toBe(0)
+      vi.runAllTimers()
+      expect(revoke).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

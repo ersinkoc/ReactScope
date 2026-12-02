@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `PluginHooks.onConfigure(options)`: called after `kernel.configure()` with the
+  kernel's new options. The built-in plugins use it to follow `maxHistorySize`
+  changes.
+
+### Fixed
+
+- **Console reporter log level**: with `logLevel: 'warn'` (or `'info'`), slow
+  renders (over 16 ms) were never logged, because render events were dropped
+  whenever debug output was off. Slow renders are now reported as warnings at
+  those levels, and with `groupByComponent` a component's group is printed on
+  unmount even when the unmount line itself is below the log level.
+- **Console reporter memory**: with `groupByComponent`, a component that stays
+  mounted buffered every event until it unmounted. Each group now keeps at most
+  the newest `maxHistorySize` entries; a group whose component unmounts while
+  the reporter is paused is discarded.
+- **`maxHistorySize`**: `0`, negative values, `NaN` and `Infinity` disabled the
+  timeline and render-history limits (`0` and `NaN` let them grow without
+  bound). Such values now fall back to the default of 1000, as the
+  unmounted-component limit already did.
+- **`maxHistorySize` changes after install**: plugins kept the limit they saw
+  when installed, so `kernel.configure({ maxHistorySize })` and changing the
+  provider's `options.maxHistorySize` had no effect on the timeline recorder,
+  memory tracker, network correlator, props differ, wasted-render detector,
+  lifecycle tracker or console-reporter groups. They now adopt the new limit
+  and trim their existing buffers (and unmounted components) when it is lowered.
+- **`memoryTracker.startMonitoring(intervalMs)`**: `0`, negative, `NaN` or
+  `Infinity` intervals made the browser poll in a tight loop. Such values now
+  use the 1000 ms default, intervals below 100 ms are raised to 100 ms (both
+  with a console warning), and intervals beyond the timer limit are capped.
+- **`jsonExporter.downloadJSON()`**: the link was clicked without being in the
+  document and its object URL was revoked synchronously, which can drop the
+  download in some browsers (Firefox). The link is now attached for the click
+  and removed afterwards, and the URL is revoked after a tick.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

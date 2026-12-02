@@ -162,4 +162,48 @@ describe('ConsoleReporterPlugin (edge cases)', () => {
     plugin.uninstall()
     expect(spies.groupCollapsed).not.toHaveBeenCalled()
   })
+
+  it('reports slow renders at logLevel warn, also when grouped', () => {
+    const kernel = createKernel()
+    kernel.register(createConsoleReporterPlugin({ logLevel: 'warn', includeTimestamp: false }))
+    kernel.emit(render(5))
+    kernel.emit(render(16))
+    expect(spies.warn).not.toHaveBeenCalled()
+    kernel.emit(render(30, 'c', 'Slow'))
+    expect(spies.warn).toHaveBeenCalledTimes(1)
+    expect(spies.warn.mock.calls[0]![0]).toContain('Slow rendered (update)')
+
+    const grouped = createKernel()
+    grouped.register(createConsoleReporterPlugin({ logLevel: 'warn', includeTimestamp: false, groupByComponent: true }))
+    grouped.emit(render(5))
+    grouped.emit(render(40))
+    grouped.emit(unmount())
+    expect(spies.groupCollapsed).toHaveBeenCalledTimes(1)
+    expect(spies.warn).toHaveBeenCalledTimes(2)
+    expect(spies.debug).not.toHaveBeenCalled()
+  })
+
+  it('bounds the group buffer of a mounted component by maxHistorySize', () => {
+    const kernel = createKernel({ maxHistorySize: 10 })
+    const plugin = createConsoleReporterPlugin({ logLevel: 'debug', includeTimestamp: false, groupByComponent: true })
+    kernel.register(plugin)
+    for (let i = 0; i < 500; i++) kernel.emit(render(1))
+    const groups = (plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups
+    expect(groups.get('c')).toHaveLength(10)
+    kernel.emit(unmount())
+    expect(spies.debug).toHaveBeenCalledTimes(10)
+    expect(spies.debug).toHaveBeenLastCalledWith('[ReactScope] C unmounted')
+    expect(groups.size).toBe(0)
+  })
+
+  it('drops the group of a component that unmounts while paused', () => {
+    const kernel = createKernel()
+    const plugin = createConsoleReporterPlugin({ logLevel: 'debug', groupByComponent: true })
+    kernel.register(plugin)
+    kernel.emit(render(1))
+    plugin.api.pause()
+    kernel.emit(unmount())
+    expect(spies.groupCollapsed).not.toHaveBeenCalled()
+    expect((plugin as unknown as { componentGroups: Map<string, unknown[]> }).componentGroups.size).toBe(0)
+  })
 })

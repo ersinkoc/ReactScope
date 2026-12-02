@@ -1,10 +1,17 @@
 import type {
   Kernel,
+  KernelOptions,
   Plugin,
   MemorySnapshot,
   MemoryStats,
   PotentialLeak,
 } from '../../types'
+import { normalizeHistorySize, trimToLimit } from '../../kernel/retention'
+
+/** Shortest polling interval accepted by `startMonitoring`. */
+const MIN_INTERVAL_MS = 100
+/** Longest delay timers support (2^31 - 1 ms); larger values fire at once. */
+const MAX_INTERVAL_MS = 2147483647
 
 export interface MemoryTrackerAPI {
   [key: string]: unknown
@@ -12,6 +19,11 @@ export interface MemoryTrackerAPI {
   getMemoryHistory(): MemorySnapshot[]
   getMemoryTrend(): 'increasing' | 'stable' | 'decreasing'
   detectPotentialLeaks(): PotentialLeak[]
+  /**
+   * Poll memory every `intervalMs` (default 1000). Non-finite, zero or negative
+   * values use the default and values below 100 ms are raised to 100 ms, with a
+   * console warning.
+   */
   startMonitoring(intervalMs?: number): void
   stopMonitoring(): void
   isMonitoring(): boolean
@@ -84,6 +96,13 @@ export class MemoryTrackerPlugin implements Plugin {
     },
   }
 
+  readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      this.maxHistorySize = normalizeHistorySize(options.maxHistorySize)
+      this.history = trimToLimit(this.history, this.maxHistorySize)
+    },
+  }
+
   install(kernel: Kernel): void {
     this.kernel = kernel
     this.maxHistorySize = kernel.getOptions().maxHistorySize ?? 1000
@@ -113,13 +132,35 @@ export class MemoryTrackerPlugin implements Plugin {
     }
   }
 
-  private startMonitoring(intervalMs = this.defaultInterval): void {
+  /**
+   * A usable polling interval: missing, non-finite, zero or negative values
+   * fall back to the 1000 ms default, values below 100 ms are raised to 100 ms
+   * and values beyond the timer limit are lowered to it (browsers would
+   * otherwise fire such a timer immediately, in a tight loop).
+   */
+  private normalizeInterval(intervalMs: number | undefined): number {
+    if (intervalMs === undefined) return this.defaultInterval
+    if (typeof intervalMs !== 'number' || !Number.isFinite(intervalMs) || intervalMs <= 0) {
+      console.warn(
+        `[ReactScope] memory-tracker: invalid interval ${String(intervalMs)}, using ${this.defaultInterval} ms`
+      )
+      return this.defaultInterval
+    }
+    if (intervalMs < MIN_INTERVAL_MS) {
+      console.warn(`[ReactScope] memory-tracker: interval raised from ${intervalMs} ms to ${MIN_INTERVAL_MS} ms`)
+      return MIN_INTERVAL_MS
+    }
+    return Math.min(intervalMs, MAX_INTERVAL_MS)
+  }
+
+  private startMonitoring(intervalArg?: number): void {
     if (this.monitoring) return
     if (!this.isMemoryAPIAvailable()) {
       console.warn('[ReactScope] Memory API not available (Chrome only)')
       return
     }
 
+    const intervalMs = this.normalizeInterval(intervalArg)
     this.monitoring = true
 
     // Take initial snapshot

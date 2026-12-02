@@ -336,6 +336,11 @@ export interface PluginHooks {
   onStateChange?(event: StateChangeEvent): void
   onMetricsUpdate?(event: MetricsUpdateEvent): void
   onError?(event: ErrorEvent): void
+  /**
+   * Called after `kernel.configure()`, with the kernel's new options. Built-in
+   * plugins resize their history buffers to the new `maxHistorySize` here.
+   */
+  onConfigure?(options: KernelOptions): void
 }
 
 // ============================================================================

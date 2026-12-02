@@ -15,6 +15,7 @@ import {
   getRootNodes,
   setSubtreeDepth,
 } from '../utils/tree'
+import { normalizeHistorySize } from './retention'
 
 /**
  * Default component metrics.
@@ -52,7 +53,7 @@ export class MetricsStoreImpl implements IMetricsStore {
   private maxHistorySize: number
 
   constructor(maxHistorySize = 1000) {
-    this.maxHistorySize = maxHistorySize
+    this.maxHistorySize = normalizeHistorySize(maxHistorySize)
   }
 
   /**
@@ -291,6 +292,7 @@ export class MetricsStoreImpl implements IMetricsStore {
    * Set the maximum history size.
    */
   setMaxHistorySize(size: number): void {
+    size = normalizeHistorySize(size)
     this.maxHistorySize = size
 
     // Trim existing data if needed

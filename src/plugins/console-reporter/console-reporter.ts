@@ -2,6 +2,7 @@ import type {
   Kernel,
   Plugin,
   KernelEvent,
+  KernelOptions,
   RenderEvent,
   MountEvent,
   UnmountEvent,
@@ -10,6 +11,7 @@ import type {
   ConsoleReporterOptions,
 } from '../../types'
 import { formatDuration, formatTimestamp } from '../../utils/format'
+import { normalizeHistorySize, retentionLimit } from '../../kernel/retention'
 
 export interface ConsoleReporterAPI {
   [key: string]: unknown
@@ -98,6 +100,13 @@ export class ConsoleReporterPlugin implements Plugin {
   }
 
   readonly hooks = {
+    onConfigure: (options: KernelOptions) => {
+      const limit = normalizeHistorySize(options.maxHistorySize)
+      for (const group of this.componentGroups.values()) {
+        if (group.length > limit) group.splice(0, group.length - limit)
+      }
+    },
+
     onRender: (event: RenderEvent) => {
       this.handleRenderEvent(event)
     },
@@ -165,14 +174,15 @@ export class ConsoleReporterPlugin implements Plugin {
   }
 
   private handleRenderEvent(event: RenderEvent): void {
+    // Slow renders are warnings: they must still be reported at logLevel 'warn'.
+    const level: LogLevel = event.duration > 16 ? 'warn' : 'debug'
     if (!this.shouldReport(event)) return
-    if (!this.shouldLog('debug')) return
+    if (!this.shouldLog(level)) return
 
     const duration = this.options.formatOutput
       ? formatDuration(event.duration)
       : `${event.duration}ms`
 
-    const level: LogLevel = event.duration > 16 ? 'warn' : 'debug'
     const message = `${event.componentName} rendered (${event.phase}) in ${duration}`
 
     if (this.options.groupByComponent) {
@@ -196,15 +206,22 @@ export class ConsoleReporterPlugin implements Plugin {
   }
 
   private handleUnmountEvent(event: UnmountEvent): void {
-    if (!this.shouldReport(event)) return
-    if (!this.shouldLog('debug')) return
-
+    const report = this.shouldReport(event) && this.shouldLog('debug')
     const message = `${event.componentName} unmounted`
 
     if (this.options.groupByComponent) {
-      this.addToGroup(event.componentId, { type: 'unmount', message, level: 'debug' })
-      this.flushGroup(event.componentId)
-    } else {
+      // The group is released on unmount even when the unmount line itself is
+      // filtered out, so buffered entries (e.g. slow-render warnings) are printed
+      // and the buffer does not outlive the component.
+      if (report) {
+        this.addToGroup(event.componentId, { type: 'unmount', message, level: 'debug' })
+      }
+      if (this.paused) {
+        this.componentGroups.delete(event.componentId)
+      } else {
+        this.flushGroup(event.componentId)
+      }
+    } else if (report) {
       this.logMessage(message, 'debug')
     }
   }
@@ -230,6 +247,13 @@ export class ConsoleReporterPlugin implements Plugin {
       this.componentGroups.set(componentId, group)
     }
     group.push(entry)
+
+    // A component that stays mounted is only flushed on unmount; keep its buffer
+    // bounded like every other history buffer.
+    const limit = this.kernel ? retentionLimit(this.kernel) : 1000
+    if (group.length > limit) {
+      group.splice(0, group.length - limit)
+    }
   }
 
   private flushGroup(componentId: string): void {
