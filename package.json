@@ -1,6 +1,6 @@
 {
   "name": "@oxog/reactscope",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Zero-dependency React performance profiler with micro-kernel plugin architecture",
   "author": "ersinkoc",
   "license": "MIT",
