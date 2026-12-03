@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `throttle()` no longer orphans its pending timer when that timer fires late (a busy main
+  thread): the next call replaced the timer id without clearing it, so `cancel()` left a
+  timer running. This also left a dashboard timer behind after the provider unmounted.
+
 ## [1.3.2] - 2026-12-02
 
 ### Documentation

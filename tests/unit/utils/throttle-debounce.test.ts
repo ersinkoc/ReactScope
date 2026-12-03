@@ -11,6 +11,23 @@ describe('throttle', () => {
     vi.useRealTimers()
   })
 
+  it('replaces a late timer instead of orphaning it, so cancel() leaves nothing pending', () => {
+    vi.setSystemTime(0)
+    const fn = vi.fn()
+    const throttled = throttle(fn, 100)
+
+    throttled() // leading call; trailing timer due at 100
+    vi.setSystemTime(150) // a busy main thread: the clock moved on, the timer has not fired
+    throttled() // invokes again and reschedules
+    expect(fn).toHaveBeenCalledTimes(2)
+    expect(vi.getTimerCount()).toBe(1)
+
+    throttled.cancel()
+    expect(vi.getTimerCount()).toBe(0)
+    vi.runAllTimers()
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+
   it('should call function immediately on first invocation', () => {
     const fn = vi.fn()
     const throttled = throttle(fn, 100)

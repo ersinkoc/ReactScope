@@ -101,8 +101,10 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
       if (timerId === undefined) {
         return leadingEdge(time)
       }
-      // Handle rapid calls
+      // Handle rapid calls (the pending timer fired late). Replace it instead of
+      // orphaning it, so cancel() can still clear the only timer left.
       if (trailing) {
+        clearTimeout(timerId)
         timerId = setTimeout(timerExpired, wait)
         return invokeFunc(time)
       }
