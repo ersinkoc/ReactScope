@@ -1,12 +1,6 @@
 import React from 'react'
-import { useScope, useScopeContext } from '@oxog/reactscope'
-
-interface AlertRecord {
-  type: string
-  componentName: string
-  value: number
-  timestamp: number
-}
+import { useScope, useScopeContext, withScope } from '@oxog/reactscope'
+import type { AlertRecord } from './plugins/alert-plugin'
 
 interface AnalyticsSummary {
   componentCount: number
@@ -172,15 +166,15 @@ function ManyItems() {
   )
 }
 
-function ItemComponent({ value }: { value: number }) {
-  const scope = useScope(`Item-${value}`)
-
-  return (
-    <li>
-      Item {value} (renders: {scope.renderCount})
-    </li>
-  )
-}
+// withScope reports re-renders with identical props as wasted renders.
+// Adding an item re-renders every existing item with unchanged props, which
+// the alert plugin turns into 'wasted' alerts.
+const ItemComponent = withScope(
+  function Item({ value }: { value: number }) {
+    return <li>Item {value}</li>
+  },
+  { name: 'Item', trackProps: true }
+)
 
 function PluginStats() {
   const kernel = useScopeContext()
@@ -216,7 +210,11 @@ function PluginStats() {
               <li key={i} className={`alert-${alert.type}`}>
                 <span className="alert-type">{alert.type}</span>
                 <span className="alert-component">{alert.componentName}</span>
-                <span className="alert-value">{alert.value.toFixed(2)}ms</span>
+                <span className="alert-value">
+                  {alert.type === 'slow'
+                    ? `${alert.value.toFixed(2)}ms`
+                    : `${alert.value} wasted`}
+                </span>
               </li>
             ))}
           </ul>

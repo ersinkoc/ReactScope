@@ -51,8 +51,9 @@ npm run dev
 **Features demonstrated:**
 - Creating custom plugins with createPlugin
 - Plugin API exposure
-- Event hooks (onRender, onMount, onUnmount)
-- Plugin lifecycle (onInit, onDestroy)
+- Event hooks (onRender, onMount, onUnmount, onPropsChange, onMetricsUpdate)
+- Plugin lifecycle (install, uninstall)
+- Wasted render alerts from components wrapped with withScope
 - Accessing plugins from components
 
 ## Running Examples

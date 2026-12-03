@@ -6,9 +6,10 @@ interface AlertPluginOptions {
   enabled?: boolean
 }
 
-interface AlertRecord {
+export interface AlertRecord {
   type: 'slow' | 'wasted'
   componentName: string
+  /** Render duration in ms for 'slow', wasted render count for 'wasted'. */
   value: number
   timestamp: number
 }
@@ -24,21 +25,24 @@ export function createAlertPlugin(options: AlertPluginOptions = {}): Plugin {
   } = options
 
   const alerts: AlertRecord[] = []
+  // Wasted render count at the last 'wasted' alert, per component
+  const lastWastedAlert = new Map<string, number>()
   let isEnabled = enabled
 
   return createPlugin({
     name: 'alert-plugin',
     version: '1.0.0',
 
-    onInit: () => {
-      console.log('[AlertPlugin] Initialized with options:', {
+    // Lifecycle: called when the plugin is registered with / removed from the kernel
+    install: () => {
+      console.log('[AlertPlugin] Installed with options:', {
         slowThreshold,
         wastedThreshold,
       })
     },
 
-    onDestroy: () => {
-      console.log('[AlertPlugin] Destroyed')
+    uninstall: () => {
+      console.log('[AlertPlugin] Uninstalled')
     },
 
     hooks: {
@@ -61,13 +65,38 @@ export function createAlertPlugin(options: AlertPluginOptions = {}): Plugin {
         }
       },
 
+      // Wasted renders are detected by the built-in wasted-render-detector
+      // (for components wrapped with withScope) and show up in the metrics.
+      onMetricsUpdate: (event) => {
+        if (!isEnabled) return
+
+        const { componentId, componentName, wastedRenderCount } = event.metrics
+        const lastAlertAt = lastWastedAlert.get(componentId) ?? 0
+        if (wastedRenderCount >= lastAlertAt + wastedThreshold) {
+          lastWastedAlert.set(componentId, wastedRenderCount)
+          alerts.push({
+            type: 'wasted',
+            componentName,
+            value: wastedRenderCount,
+            timestamp: Date.now(),
+          })
+
+          console.warn(
+            `[AlertPlugin] ${componentName} has ${wastedRenderCount} wasted renders (identical props)`
+          )
+        }
+      },
+
+      // Emitted for components tracked with props (withScope with trackProps,
+      // or useScope with { props, trackProps: true }).
       onPropsChange: (event) => {
         if (!isEnabled) return
 
-        // This is simplified - in real world you'd track wasted renders properly
-        if (event.changes.length === 0) {
+        const referenceOnly = event.changes.filter((change) => change.isDeepEqual)
+        if (referenceOnly.length > 0) {
           console.info(
-            `[AlertPlugin] Potential wasted render: ${event.componentName} - no props changed`
+            `[AlertPlugin] ${event.componentName}: props changed by reference only: ` +
+              referenceOnly.map((change) => change.key).join(', ')
           )
         }
       },

@@ -4,35 +4,35 @@ import {
   ReactScopeProvider,
   createDashboardUIPlugin,
   createConsoleReporterPlugin,
-  createJsonExporterPlugin
+  createJSONExporterPlugin,
+  type JSONExporterPlugin,
 } from '@oxog/reactscope'
 import App from './App'
 import './index.css'
 
 // Create plugins
+// The dashboard starts hidden; the shortcut toggles it.
 const dashboardPlugin = createDashboardUIPlugin({
   position: 'bottom-right',
-  defaultOpen: false,
+  shortcut: 'ctrl+shift+r',
+  theme: 'auto',
 })
 
+// Only log significant events: at 'warn' level, renders slower than 16ms are
+// reported and routine renders, mounts and unmounts are not.
 const consolePlugin = createConsoleReporterPlugin({
-  logRenders: false, // Only log significant events
-  logWasted: true,
-  logSlow: true,
-  slowThreshold: 16,
+  logLevel: 'warn',
+  includeTimestamp: true,
 })
 
-const jsonExporter = createJsonExporterPlugin({
-  includeTimeline: true,
-  pretty: true,
-})
+// Exports metrics, the component tree and the timeline as JSON.
+const jsonExporter = createJSONExporterPlugin()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ReactScopeProvider
       plugins={[dashboardPlugin, consolePlugin, jsonExporter]}
       options={{
-        trackAllComponents: false,
         sampleRate: 1,
         maxHistorySize: 500,
       }}
@@ -41,11 +41,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
         // Expose export function globally for debugging
         ;(window as unknown as Record<string, unknown>).__exportMetrics = () => {
-          const exporter = kernel.getPlugin('json-exporter')
-          if (exporter?.api && typeof exporter.api === 'object' && 'export' in exporter.api) {
-            return (exporter.api as { export: () => string }).export()
-          }
-          return null
+          const exporter = kernel.getPlugin<JSONExporterPlugin>('json-exporter')
+          return exporter ? exporter.api.exportAll() : null
         }
       }}
     >

@@ -36,16 +36,41 @@ export function createAnalyticsPlugin(): Plugin {
     return stats
   }
 
+  const getSummary = () => {
+    let totalRenders = 0
+    let totalDuration = 0
+    let totalMounts = 0
+    let totalUnmounts = 0
+
+    componentStats.forEach((stats) => {
+      totalRenders += stats.totalRenders
+      totalDuration += stats.totalDuration
+      totalMounts += stats.mountCount
+      totalUnmounts += stats.unmountCount
+    })
+
+    return {
+      componentCount: componentStats.size,
+      totalRenders,
+      totalDuration,
+      averageDuration: totalRenders > 0 ? totalDuration / totalRenders : 0,
+      totalMounts,
+      totalUnmounts,
+      eventCount: events.length,
+    }
+  }
+
   return createPlugin({
     name: 'analytics-plugin',
     version: '1.0.0',
 
-    onInit: (kernel) => {
+    // Lifecycle: install receives the kernel the plugin is registered with
+    install: (kernel) => {
       kernelRef = kernel
       console.log('[AnalyticsPlugin] Tracking started')
     },
 
-    onDestroy: () => {
+    uninstall: () => {
       kernelRef = null
       console.log('[AnalyticsPlugin] Tracking stopped')
     },
@@ -106,29 +131,7 @@ export function createAnalyticsPlugin(): Plugin {
 
       getAllStats: (): Map<string, ComponentStats> => new Map(componentStats),
 
-      getSummary: () => {
-        let totalRenders = 0
-        let totalDuration = 0
-        let totalMounts = 0
-        let totalUnmounts = 0
-
-        componentStats.forEach((stats) => {
-          totalRenders += stats.totalRenders
-          totalDuration += stats.totalDuration
-          totalMounts += stats.mountCount
-          totalUnmounts += stats.unmountCount
-        })
-
-        return {
-          componentCount: componentStats.size,
-          totalRenders,
-          totalDuration,
-          averageDuration: totalRenders > 0 ? totalDuration / totalRenders : 0,
-          totalMounts,
-          totalUnmounts,
-          eventCount: events.length,
-        }
-      },
+      getSummary,
 
       clear: (): void => {
         events.length = 0
@@ -138,13 +141,10 @@ export function createAnalyticsPlugin(): Plugin {
       export: (): string => {
         return JSON.stringify(
           {
+            sessionDuration: kernelRef?.getMetrics().getSessionDuration() ?? 0,
             events,
             stats: Object.fromEntries(componentStats),
-            summary: (
-              createAnalyticsPlugin().api as {
-                getSummary: () => unknown
-              }
-            ).getSummary(),
+            summary: getSummary(),
           },
           null,
           2
