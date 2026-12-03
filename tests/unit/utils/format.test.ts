@@ -144,3 +144,17 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(now + 5000, now)).toBe('in 5 seconds')
   })
 })
+
+describe('unit boundaries', () => {
+  it('formatDuration moves to the next unit when rounding reaches it', () => {
+    expect(formatDuration(119_600)).toBe('2m')
+    expect(formatDuration(59_999)).toBe('1m')
+    expect(formatDuration(999.996)).toBe('1.00s')
+    expect(formatDuration(0.9996)).toBe('1.00ms')
+    expect(formatDuration(3_599_600)).toBe('1h')
+  })
+
+  it('formatBytes stays in bytes below 1 byte', () => {
+    expect(formatBytes(0.5)).toBe('0.50 B')
+  })
+})

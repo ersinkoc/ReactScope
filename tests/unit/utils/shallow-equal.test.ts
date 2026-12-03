@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { shallowEqual } from '../../../src/utils/shallow-equal'
+import { diffProps } from '../../../src/react/props'
+import { createKernel } from '../../../src/kernel/kernel'
+import { createWastedRenderDetectorPlugin } from '../../../src/plugins/wasted-render-detector/wasted-render-detector'
 
 describe('shallowEqual', () => {
   describe('primitives', () => {
@@ -88,5 +91,24 @@ describe('shallowEqual', () => {
     it('should return false for array vs object', () => {
       expect(shallowEqual([], {})).toBe(false)
     })
+  })
+})
+
+describe('shallowEqual on Date, Map, Set and RegExp', () => {
+  it('compares their contents instead of treating any two as equal', () => {
+    expect(shallowEqual(new Date(1), new Date(2))).toBe(false)
+    expect(shallowEqual(new Date(1), new Date(1))).toBe(true)
+    expect(shallowEqual(new Map([['a', 1]]), new Map([['a', 2]]))).toBe(false)
+    expect(shallowEqual(new Map([['a', 1]]), new Map([['a', 1]]))).toBe(true)
+    expect(shallowEqual(new Set([1]), new Set([2]))).toBe(false)
+    expect(shallowEqual(/a/, /b/)).toBe(false)
+    expect(shallowEqual({}, new Map([['a', 1]]))).toBe(false)
+  })
+
+  it('reports a changed Date prop as a real change and does not mark the render wasted', () => {
+    expect(diffProps({ at: new Date(1) }, { at: new Date(2) })[0]!.isDeepEqual).toBe(false)
+    const plugin = createWastedRenderDetectorPlugin()
+    plugin.install(createKernel())
+    expect(plugin.checkAndMarkWasted('c', {}, {}, new Date(1), new Date(2))).toBe(false)
   })
 })

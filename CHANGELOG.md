@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `shallowEqual` treated every `Date`, `Map`, `Set` and `RegExp` as equal to any other one
+  (and `{}` as equal to a `Map`), because it compared only own keys. A changed `Date` prop
+  was therefore reported with `isDeepEqual: true` in props-change events (an "avoidable"
+  change), and `checkAndMarkWasted` marked a render as wasted when a `Date` state had
+  changed. Their contents are now compared, and objects of different kinds are not equal.
+- `formatDuration` printed impossible values just below a unit boundary, such as
+  `"1m 60s"` for 119.6 s (the dashboard's total render time), `"60.00s"`, `"1000.00ms"` and
+  `"1000μs"`; it now moves to the next unit (`"2m"`, `"1m"`, `"1.00s"`, `"1.00ms"`). A whole
+  minute is now written as `"1m"` even when less than half a second remains. `formatBytes`
+  printed `"512.00 undefined"` for 0.5 bytes; values below 1 byte stay in bytes (`"0.50 B"`).
+
 ## [1.3.3] - 2026-12-03
 
 ### Fixed

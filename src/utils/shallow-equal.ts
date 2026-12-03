@@ -36,6 +36,43 @@ export function shallowEqual(a: unknown, b: unknown): boolean {
     return false
   }
 
+  // Different kinds of object ({} vs a Map, a Date vs a plain object) are never equal
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) {
+    return false
+  }
+
+  // Date, RegExp, Map and Set keep their contents outside own keys
+  if (a instanceof Date) {
+    return Object.is(a.getTime(), (b as Date).getTime())
+  }
+  if (a instanceof RegExp) {
+    return a.source === (b as RegExp).source && a.flags === (b as RegExp).flags
+  }
+  if (a instanceof Map) {
+    const mapB = b as Map<unknown, unknown>
+    if (a.size !== mapB.size) {
+      return false
+    }
+    for (const [key, value] of a) {
+      if (!mapB.has(key) || !Object.is(value, mapB.get(key))) {
+        return false
+      }
+    }
+    return true
+  }
+  if (a instanceof Set) {
+    const setB = b as Set<unknown>
+    if (a.size !== setB.size) {
+      return false
+    }
+    for (const value of a) {
+      if (!setB.has(value)) {
+        return false
+      }
+    }
+    return true
+  }
+
   // Handle objects
   const keysA = Object.keys(a)
   const keysB = Object.keys(b)

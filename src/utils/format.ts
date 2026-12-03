@@ -8,25 +8,31 @@ export function formatDuration(ms: number): string {
     return '-' + formatDuration(-ms)
   }
 
+  // Each unit is used only if the value still fits after rounding (999.996 ms is "1.00s",
+  // not "1000.00ms"; 119.6 s is "2m", not "1m 60s").
   if (ms < 1) {
-    return `${(ms * 1000).toFixed(0)}μs`
+    const micros = Math.round(ms * 1000)
+    if (micros < 1000) {
+      return `${micros}μs`
+    }
   }
 
-  if (ms < 1000) {
+  if (ms < 1000 && Number(ms.toFixed(2)) < 1000) {
     return `${ms.toFixed(2)}ms`
   }
 
   const seconds = ms / 1000
 
-  if (seconds < 60) {
+  if (seconds < 60 && Number(seconds.toFixed(2)) < 60) {
     return `${seconds.toFixed(2)}s`
   }
 
-  const minutes = Math.floor(seconds / 60)
-  const remainingSeconds = seconds % 60
+  const totalSeconds = Math.round(seconds)
+  const minutes = Math.floor(totalSeconds / 60)
+  const remainingSeconds = totalSeconds % 60
 
   if (minutes < 60) {
-    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds.toFixed(0)}s` : `${minutes}m`
+    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`
   }
 
   const hours = Math.floor(minutes / 60)
@@ -53,7 +59,8 @@ export function formatBytes(bytes: number, decimals = 2): string {
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
-  const index = Math.min(i, sizes.length - 1)
+  // Below 1 byte the logarithm is negative: stay in bytes (NaN also ends up here)
+  const index = Math.max(0, Math.min(i, sizes.length - 1)) || 0
 
   const value = bytes / Math.pow(k, index)
 
