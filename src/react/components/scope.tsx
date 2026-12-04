@@ -3,6 +3,7 @@ import type { ScopeProps, RenderEvent } from '../../types'
 import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
 import { ParentScopeContext, useMountTracking } from '../internal'
+import { callReported } from '../../utils/report'
 
 /**
  * Scope component.
@@ -45,7 +46,9 @@ export function Scope({ children, name, onRender }: ScopeProps): React.ReactElem
       if (callback) {
         const metrics = kernel.getMetrics().get(componentId)
         if (metrics) {
-          callback(metrics)
+          // Runs in React's Profiler callback: report an error instead of
+          // unmounting the app
+          callReported('[ReactScope] Error in onRender:', () => callback(metrics))
         }
       }
     },

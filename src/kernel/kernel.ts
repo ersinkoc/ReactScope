@@ -12,6 +12,7 @@ import { createPluginRegistry, type PluginRegistryImpl } from './plugin-registry
 import { uid } from '../utils/uid'
 import { normalizeHistorySize } from './retention'
 import { definedOptions } from '../utils/defined'
+import { callReported } from '../utils/report'
 
 const DEFAULT_OPTIONS: Required<KernelOptions> = {
   enabled: true,
@@ -83,42 +84,35 @@ export class KernelImpl implements IKernel {
         for (const plugin of this.pluginRegistry.getAll()) {
           if (!plugin.hooks) continue
 
-          try {
-            switch (eventType) {
-              case 'render':
-                plugin.hooks.onRender?.(event as Extract<KernelEvent, { type: 'render' }>)
-                break
-              case 'mount':
-                plugin.hooks.onMount?.(event as Extract<KernelEvent, { type: 'mount' }>)
-                break
-              case 'unmount':
-                plugin.hooks.onUnmount?.(event as Extract<KernelEvent, { type: 'unmount' }>)
-                break
-              case 'props-change':
-                plugin.hooks.onPropsChange?.(
-                  event as Extract<KernelEvent, { type: 'props-change' }>
-                )
-                break
-              case 'state-change':
-                plugin.hooks.onStateChange?.(
-                  event as Extract<KernelEvent, { type: 'state-change' }>
-                )
-                break
-              case 'metrics-update':
-                plugin.hooks.onMetricsUpdate?.(
-                  event as Extract<KernelEvent, { type: 'metrics-update' }>
-                )
-                break
-              case 'error':
-                plugin.hooks.onError?.(event as Extract<KernelEvent, { type: 'error' }>)
-                break
+          const hooks = plugin.hooks
+          callReported(
+            `[ReactScope] Error in plugin "${plugin.name}" hook for "${eventType}":`,
+            () => {
+              switch (eventType) {
+                case 'render':
+                  return hooks.onRender?.(event as Extract<KernelEvent, { type: 'render' }>)
+                case 'mount':
+                  return hooks.onMount?.(event as Extract<KernelEvent, { type: 'mount' }>)
+                case 'unmount':
+                  return hooks.onUnmount?.(event as Extract<KernelEvent, { type: 'unmount' }>)
+                case 'props-change':
+                  return hooks.onPropsChange?.(
+                    event as Extract<KernelEvent, { type: 'props-change' }>
+                  )
+                case 'state-change':
+                  return hooks.onStateChange?.(
+                    event as Extract<KernelEvent, { type: 'state-change' }>
+                  )
+                case 'metrics-update':
+                  return hooks.onMetricsUpdate?.(
+                    event as Extract<KernelEvent, { type: 'metrics-update' }>
+                  )
+                case 'error':
+                  return hooks.onError?.(event as Extract<KernelEvent, { type: 'error' }>)
+              }
+              return undefined
             }
-          } catch (error) {
-            console.error(
-              `[ReactScope] Error in plugin "${plugin.name}" hook for "${eventType}":`,
-              error
-            )
-          }
+          )
         }
 
         // Add to timeline
@@ -268,11 +262,9 @@ export class KernelImpl implements IKernel {
 
     // Let plugins follow the new options (e.g. resize their history buffers).
     for (const plugin of this.pluginRegistry.getAll()) {
-      try {
+      callReported(`[ReactScope] Error in plugin "${plugin.name}" hook for "configure":`, () =>
         plugin.hooks?.onConfigure?.(this.getOptions())
-      } catch (error) {
-        console.error(`[ReactScope] Error in plugin "${plugin.name}" hook for "configure":`, error)
-      }
+      )
     }
   }
 

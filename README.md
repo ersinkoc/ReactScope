@@ -207,6 +207,12 @@ const myPlugin = createPlugin({
 })
 ```
 
+Errors thrown by plugin hooks, `kernel.on()` handlers, `onReady` and `onRender`
+callbacks (or a promise they return that rejects) are logged with `console.error`
+and a `[ReactScope]` prefix; they don't unmount your app or stop the other plugins.
+`trackRender()` from `useScope` is the exception: it rethrows the `onRender` error to
+its caller.
+
 ## Programmatic API
 
 ```tsx

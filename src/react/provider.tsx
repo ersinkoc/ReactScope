@@ -9,6 +9,7 @@ import {
   createWastedRenderDetectorPlugin,
   createLifecycleTrackerPlugin,
 } from '../plugins'
+import { callReported } from '../utils/report'
 
 interface ProviderState {
   kernel: Kernel
@@ -141,7 +142,9 @@ export function ReactScopeProvider({
   useEffect(() => {
     if (!readyRef.current && onReady) {
       readyRef.current = true
-      onReady(kernel)
+      // Nobody can catch an error thrown from this effect: report it instead
+      // of unmounting the app
+      callReported('[ReactScope] Error in onReady:', () => onReady(kernel))
     }
   }, [kernel, onReady])
 

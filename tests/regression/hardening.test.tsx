@@ -497,3 +497,91 @@ describe('regression: withScope naming', () => {
     expect(Anon.displayName).toBe('withScope(Component)')
   })
 })
+
+// Errors thrown by user callbacks (oxog-standard "Errors from user callbacks")
+describe('a throwing onReady / onRender (F12)', () => {
+  it('is reported with console.error and does not unmount the app', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const fail = (message: string) => () => {
+      throw new Error(message)
+    }
+    function Hooked() {
+      useScope('Hooked', { onRender: fail('useScope') })
+      return <span data-testid="hooked" />
+    }
+    const Wrapped = withScope(() => <span data-testid="wrapped" />, {
+      name: 'Wrapped',
+      onRender: fail('withScope'),
+    })
+    const view = render(
+      <ReactScopeProvider onReady={fail('onReady')}>
+        <Scope name="S" onRender={fail('Scope')}>
+          <Hooked />
+          <Wrapped />
+        </Scope>
+      </ReactScopeProvider>
+    )
+    expect(view.queryByTestId('hooked')).not.toBeNull()
+    expect(view.queryByTestId('wrapped')).not.toBeNull()
+    const reported = errorSpy.mock.calls.map(([message, error]) => [
+      message,
+      (error as Error).message,
+    ])
+    expect(reported).toEqual(
+      expect.arrayContaining([
+        ['[ReactScope] Error in onReady:', 'onReady'],
+        ['[ReactScope] Error in onRender:', 'Scope'],
+        ['[ReactScope] Error in onRender:', 'useScope'],
+        ['[ReactScope] Error in onRender:', 'withScope'],
+      ])
+    )
+  })
+})
+
+describe('promises returned by handlers and plugin hooks that reject (F13)', () => {
+  it('are reported with console.error instead of becoming unhandled rejections', async () => {
+    vi.useRealTimers()
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    try {
+      const kernel = createKernel({ enabled: true })
+      // Typed `() => void` like the callbacks: an async function is accepted there
+      const fail = (message: string) =>
+        (() => Promise.reject(new Error(message))) as unknown as () => void
+      kernel.on('mount', fail('handler'))
+      kernel.register({
+        name: 'hooked',
+        version: '1.0.0',
+        install: () => {},
+        uninstall: () => {},
+        hooks: { onMount: fail('hook') },
+      })
+      kernel.emit({
+        type: 'mount',
+        timestamp: 1,
+        componentId: 'c1',
+        componentName: 'C',
+        parentId: null,
+      })
+      await new Promise((resolve) => setTimeout(resolve, 10))
+
+      expect(unhandled).toEqual([])
+      const reported = errorSpy.mock.calls.map(([message, error]) => [
+        message,
+        (error as Error).message,
+      ])
+      expect(reported).toEqual(
+        expect.arrayContaining([
+          ['[ReactScope] Error in event handler for "mount":', 'handler'],
+          ['[ReactScope] Error in plugin "hooked" hook for "mount":', 'hook'],
+        ])
+      )
+      kernel.destroy()
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+      errorSpy.mockRestore()
+    }
+  })
+})

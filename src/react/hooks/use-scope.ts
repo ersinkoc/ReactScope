@@ -10,6 +10,7 @@ import { useScopeContextSafe } from '../context'
 import { uid } from '../../utils/uid'
 import { ParentScopeContext, useIsomorphicLayoutEffect, useMountTracking, now } from '../internal'
 import { diffProps } from '../props'
+import { callReported } from '../../utils/report'
 
 /**
  * Hook for profiling a component.
@@ -80,10 +81,12 @@ export function useScope(name: string, options: UseScopeOptions = {}): ScopeHand
       }
     }
 
-    if (options.onRender) {
+    const onRender = options.onRender
+    if (onRender) {
       const metrics = kernel.getMetrics().get(componentId)
       if (metrics) {
-        options.onRender(metrics)
+        // Runs in an effect: report an error instead of unmounting the app
+        callReported('[ReactScope] Error in onRender:', () => onRender(metrics))
       }
     }
   })

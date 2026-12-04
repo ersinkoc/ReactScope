@@ -1,4 +1,5 @@
 import type { KernelEvent, EventBus as IEventBus } from '../types'
+import { callReported } from '../utils/report'
 
 type EventHandler<T extends KernelEvent = KernelEvent> = (event: T) => void
 
@@ -20,11 +21,7 @@ export class EventBusImpl implements IEventBus {
     const handlers = this.listeners.get(type)
     if (handlers) {
       for (const handler of handlers) {
-        try {
-          handler(event)
-        } catch (error) {
-          console.error(`[ReactScope] Error in event handler for "${type}":`, error)
-        }
+        callReported(`[ReactScope] Error in event handler for "${type}":`, () => handler(event))
       }
     }
 
@@ -32,11 +29,9 @@ export class EventBusImpl implements IEventBus {
     const onceHandlers = this.onceListeners.get(type)
     if (onceHandlers) {
       for (const handler of onceHandlers) {
-        try {
+        callReported(`[ReactScope] Error in once event handler for "${type}":`, () =>
           handler(event)
-        } catch (error) {
-          console.error(`[ReactScope] Error in once event handler for "${type}":`, error)
-        }
+        )
       }
       this.onceListeners.delete(type)
     }

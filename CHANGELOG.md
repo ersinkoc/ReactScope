@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An error thrown by `ReactScopeProvider` `onReady` or by an `onRender` callback of
+  `<Scope>`, `useScope()` or `withScope()` is logged with `console.error`. Before, it
+  escaped from a React effect or Profiler callback and unmounted the app (or showed the
+  nearest error boundary). `trackRender()` still throws the error to its caller.
+- A promise returned by a `kernel.on()` handler, a plugin hook, `onReady` or `onRender`
+  that rejects is logged with `console.error`, like a thrown error. Before, it was an
+  unhandled promise rejection, which stops a Node process (tests, SSR) by default.
+
 ## [1.3.5] - 2026-12-04
 
 ### Fixed
