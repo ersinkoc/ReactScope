@@ -1,4 +1,5 @@
 import type { ThrottleOptions } from '../types'
+import { timerDelay } from './timer'
 
 export interface ThrottledFunction<T extends (...args: unknown[]) => unknown> {
   (...args: Parameters<T>): ReturnType<T> | undefined
@@ -74,12 +75,12 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
       return
     }
 
-    timerId = setTimeout(timerExpired, remainingWait(time))
+    timerId = setTimeout(timerExpired, timerDelay(remainingWait(time)))
   }
 
   function leadingEdge(time: number): ReturnType<T> | undefined {
     lastInvokeTime = time
-    timerId = setTimeout(timerExpired, wait)
+    timerId = setTimeout(timerExpired, timerDelay(wait))
 
     if (leading) {
       return invokeFunc(time)
@@ -105,13 +106,13 @@ export function throttle<T extends (...args: unknown[]) => unknown>(
       // orphaning it, so cancel() can still clear the only timer left.
       if (trailing) {
         clearTimeout(timerId)
-        timerId = setTimeout(timerExpired, wait)
+        timerId = setTimeout(timerExpired, timerDelay(wait))
         return invokeFunc(time)
       }
     }
 
     if (timerId === undefined && trailing) {
-      timerId = setTimeout(timerExpired, wait)
+      timerId = setTimeout(timerExpired, timerDelay(wait))
     }
 
     return result

@@ -1,4 +1,5 @@
 import type { DebounceOptions } from '../types'
+import { timerDelay } from './timer'
 
 export interface DebouncedFunction<T extends (...args: unknown[]) => unknown> {
   (...args: Parameters<T>): ReturnType<T> | undefined
@@ -41,7 +42,7 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   }
 
   function startTimer(pendingFunc: () => void, waitTime: number): ReturnType<typeof setTimeout> {
-    return setTimeout(pendingFunc, waitTime)
+    return setTimeout(pendingFunc, timerDelay(waitTime))
   }
 
   function cancelTimer(id: ReturnType<typeof setTimeout> | undefined): void {
@@ -96,6 +97,13 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
 
   function maxDelayExpired(): void {
     const time = Date.now()
+
+    // A capped timer (maxWait longer than setTimeout allows) fired early: re-arm.
+    const remaining = maxWaitValue - (time - lastInvokeTime)
+    if (remaining > 0) {
+      maxTimerId = startTimer(maxDelayExpired, remaining)
+      return
+    }
 
     if (lastArgs) {
       cancelTimer(timerId)

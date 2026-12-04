@@ -12,6 +12,7 @@ import { makeDraggable, getInitialPosition } from './utils/draggable'
 import { makeResizable } from './utils/resizable'
 import { formatDuration } from '../../utils/format'
 import { throttle } from '../../utils/throttle'
+import { definedOptions } from '../../utils/defined'
 import { getRootNodes } from '../../utils/tree'
 
 function hasDOM(): boolean {
@@ -66,7 +67,7 @@ export class DashboardUIPlugin implements Plugin {
   private updateThrottled: ReturnType<typeof throttle> | null = null
 
   constructor(options: DashboardOptions = {}) {
-    this.options = { ...DEFAULT_OPTIONS, ...options }
+    this.options = { ...DEFAULT_OPTIONS, ...definedOptions(options) }
     this.state = {
       isVisible: false,
       isCollapsed: this.options.defaultCollapsed,

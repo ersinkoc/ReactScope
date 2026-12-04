@@ -20,6 +20,32 @@ describe('Kernel', () => {
 
       expect(kernel.isEnabled()).toBe(false)
     })
+
+    it('keeps the defaults for options passed as undefined', () => {
+      const kernel = createKernel({ enabled: undefined, sampleRate: undefined })
+      const handler = vi.fn()
+      kernel.on('render', handler)
+      kernel.emit({
+        type: 'render',
+        timestamp: 0,
+        componentId: 'c',
+        componentName: 'C',
+        duration: 1,
+        phase: 'mount',
+      })
+
+      expect(kernel.isEnabled()).toBe(true)
+      expect(handler).toHaveBeenCalledTimes(1)
+      expect(kernel.getOptions()).toMatchObject({ enabled: true, sampleRate: 1 })
+    })
+
+    it('configure() ignores options passed as undefined', () => {
+      const kernel = createKernel({ sampleRate: 0.5 })
+      kernel.configure({ enabled: undefined, sampleRate: undefined })
+
+      expect(kernel.isEnabled()).toBe(true)
+      expect(kernel.getOptions().sampleRate).toBe(0.5)
+    })
   })
 
   describe('enable/disable', () => {

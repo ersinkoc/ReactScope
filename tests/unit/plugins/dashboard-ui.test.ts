@@ -207,4 +207,20 @@ describe('DashboardUIPlugin', () => {
     dashboard.api.toggle()
     expect(dashboard.api.isVisible()).toBe(false)
   })
+
+  it('keeps the defaults for options passed as undefined', () => {
+    const { kernel, dashboard } = setup({
+      shortcut: undefined,
+      position: undefined,
+      defaultWidth: undefined,
+    })
+
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'r', ctrlKey: true, shiftKey: true })
+    )
+
+    expect(dashboard.api.isVisible()).toBe(true)
+    expect(shadow().querySelector<HTMLElement>('.dashboard')?.style.width).toBe('400px')
+    kernel.destroy()
+  })
 })

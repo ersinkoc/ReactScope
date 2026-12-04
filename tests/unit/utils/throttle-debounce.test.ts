@@ -176,3 +176,53 @@ describe('debounce', () => {
     expect(fn).toHaveBeenCalledWith('test')
   })
 })
+
+describe('throttle/debounce with waits setTimeout cannot hold', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('debounce with maxWait: Infinity waits for the debounce wait', () => {
+    const fn = vi.fn()
+    const debounced = debounce(fn, 1000, { maxWait: Infinity })
+
+    debounced()
+    vi.advanceTimersByTime(999)
+    expect(fn).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+
+  it('never passes setTimeout a delay above 2^31-1 and honours longer waits', () => {
+    const spy = vi.spyOn(globalThis, 'setTimeout')
+    const fn = vi.fn()
+    const debounced = debounce(fn, 2 ** 31 + 5)
+
+    debounced()
+    vi.advanceTimersByTime(2 ** 31 - 1)
+    expect(fn).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(6)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls.every(([, delay]) => (delay as number) <= 2147483647)).toBe(true)
+    spy.mockRestore()
+  })
+
+  it('throttle(fn, Infinity) does not re-arm its timer every millisecond', () => {
+    const fn = vi.fn()
+    const throttled = throttle(fn, Infinity)
+
+    throttled()
+    throttled()
+    const spy = vi.spyOn(globalThis, 'setTimeout')
+    vi.advanceTimersByTime(1000)
+
+    expect(spy).not.toHaveBeenCalled()
+    expect(fn).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+    throttled.cancel()
+  })
+})

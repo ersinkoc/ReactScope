@@ -11,6 +11,7 @@ import { createMetricsStore, createDefaultMetrics, type MetricsStoreImpl } from 
 import { createPluginRegistry, type PluginRegistryImpl } from './plugin-registry'
 import { uid } from '../utils/uid'
 import { normalizeHistorySize } from './retention'
+import { definedOptions } from '../utils/defined'
 
 const DEFAULT_OPTIONS: Required<KernelOptions> = {
   enabled: true,
@@ -44,7 +45,7 @@ export class KernelImpl implements IKernel {
   private destroyed = false
 
   constructor(options: KernelOptions = {}) {
-    this.options = { ...DEFAULT_OPTIONS, ...options }
+    this.options = { ...DEFAULT_OPTIONS, ...definedOptions(options) }
     this.options.maxHistorySize = normalizeHistorySize(this.options.maxHistorySize)
     this.eventBus = createEventBus() as EventBusImpl
     this.metricsStore = createMetricsStore(this.options.maxHistorySize) as MetricsStoreImpl
@@ -258,7 +259,7 @@ export class KernelImpl implements IKernel {
    * Configure the kernel.
    */
   configure(options: KernelOptions): void {
-    this.options = { ...this.options, ...options }
+    this.options = { ...this.options, ...definedOptions(options) }
     this.options.maxHistorySize = normalizeHistorySize(this.options.maxHistorySize)
 
     if (options.maxHistorySize !== undefined) {

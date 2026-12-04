@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"1000μs"`; it now moves to the next unit (`"2m"`, `"1m"`, `"1.00s"`, `"1.00ms"`). A whole
   minute is now written as `"1m"` even when less than half a second remains. `formatBytes`
   printed `"512.00 undefined"` for 0.5 bytes; values below 1 byte stay in bytes (`"0.50 B"`).
+- Options passed explicitly as `undefined` (for example a wrapper forwarding its own optional
+  prop) replaced the defaults: `createKernel({ enabled: undefined })` and
+  `kernel.configure({ enabled: undefined })` disabled the kernel, so every event was dropped,
+  and `createDashboardUIPlugin({ shortcut: undefined })` threw on every key press, while an
+  undefined `position` made the dashboard throw when opened. Such keys now keep the default
+  (or, for `configure()`, the current value).
+- `throttle()` and `debounce()` with a wait (or `maxWait`) above 2^31-1 ms, such as `Infinity`,
+  handed that delay to `setTimeout`, which runs it after 1 ms: `throttle(fn, Infinity)`
+  re-armed its timer every millisecond and `debounce(fn, 1000, { maxWait: Infinity })` called
+  `fn` after 1 ms. Long waits are now honoured (an `Infinity` wait never elapses).
 
 ## [1.3.3] - 2026-12-03
 
