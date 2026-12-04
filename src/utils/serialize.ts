@@ -82,7 +82,14 @@ export function toSerializable(value: unknown, depth = 0, ancestors: object[] = 
     }
     const converted = next(item)
     if (converted !== undefined) {
-      result[key] = converted
+      // Define, not assign: an own "__proto__" key (e.g. from JSON.parse) must
+      // stay a key instead of replacing the copy's prototype and disappearing
+      Object.defineProperty(result, key, {
+        value: converted,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
     }
   }
   return result

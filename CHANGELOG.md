@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- JSON exports (`jsonExporter` `exportAll()` and its timeline, `timelineRecorder`
+  `exportRecording()`) keep an own `__proto__` key in recorded props or state, such as
+  one in data from `JSON.parse`. Before, the serializer assigned the key, which replaced
+  the copy's prototype, so the field was missing from the export.
+
 ## [1.3.4] - 2026-12-04
 
 ### Fixed

@@ -80,4 +80,17 @@ describe('toSerializable / safeStringify', () => {
     expect(toSerializable(tricky)).toEqual({ boom: '[Unreadable]' })
     expect(safeStringify(undefined)).toBe('null')
   })
+
+  // F11: an own "__proto__" key (from JSON.parse) disappeared from exports
+  it('keeps an own "__proto__" key as an ordinary key', () => {
+    const value = JSON.parse('{"__proto__":{"role":"admin"},"name":"x"}') as unknown
+
+    expect(safeStringify(value)).toBe('{"__proto__":{"role":"admin"},"name":"x"}')
+    expect(safeStringify({ nested: [value] })).toBe(
+      '{"nested":[{"__proto__":{"role":"admin"},"name":"x"}]}'
+    )
+    const copy = toSerializable(value) as Record<string, unknown>
+    expect(Object.getPrototypeOf(copy)).toBe(Object.prototype)
+    expect(Object.keys(copy)).toEqual(['__proto__', 'name'])
+  })
 })
