@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-04
+
 ### Fixed
 
 - JSON exports (`jsonExporter` `exportAll()` and its timeline, `timelineRecorder`
@@ -266,6 +268,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - React 17+ support
 - Concurrent Mode compatible
 
+[1.3.5]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.3.5
 [1.3.4]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.3.4
 [1.3.3]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.3.3
 [1.3.2]: https://github.com/ersinkoc/ReactScope/releases/tag/v1.3.2
